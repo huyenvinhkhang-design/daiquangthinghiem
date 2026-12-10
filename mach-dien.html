@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phòng thí nghiệm mạch điện</title>
+<meta name="claude:search" content="Phòng thí nghiệm mạch điện ảo bằng tiếng Việt cho học sinh: lắp bóng đèn nối tiếp hoặc song song, đổi số pin và điện trở bóng, tháo bóng, bật tắt công tắc và xem dòng điện chạy, độ sáng thay đổi. Có phần thử vật liệu dẫn điện và cách điện, và bộ câu hỏi dự đoán bóng nào sáng hơn. Trông như một bảng mạch xanh với dây đồng và bóng đèn phát sáng.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Be+Vietnam+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning for grade 4-6 students, friendly but precise
+   IDEA the school electricity kit: a green pegboard with battery holders, copper wire, screw-in bulbs and a knife switch
+   PICTURE the live circuit board drawn large, bulbs glowing by real power, current dots running at real speed
+   COLOUR white ground, board green #1a5640, copper wire, bulb gold, battery red accent
+   TYPE Baloo 2 display + Be Vietnam Pro text (both Vietnamese)
+   LAYOUT title and tabs on top; board left 60% with readouts under it, controls right; phone: board, then controls */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1512);--ink:light-dark(#13201a,#e6efe9);--muted:light-dark(#4a5d54,#9fb4aa);--panel:light-dark(#eef4f0,#15211c);--line:light-dark(#d3e0d8,#2a3b33);--board:light-dark(#1a5640,#123c2d);--gold:light-dark(#e0a800,#ffd84a);--red:#e2412f;--ok:light-dark(#1d7a4f,#5fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{padding-bottom:12px}
+h1{font:800 clamp(32px,4.4vw,48px)/1.05 "Baloo 2",system-ui,sans-serif;letter-spacing:-.02em;margin:0 0 6px;text-wrap:balance}
+h2{font:800 24px/1.15 "Baloo 2",system-ui,sans-serif;margin:0 0 10px}
+h3{font:700 16px/1.3 "Be Vietnam Pro",sans-serif;margin:0 0 8px}
+p{margin:0 0 10px}
+.lead{color:var(--muted);max-width:68ch}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;border:1.5px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600}
+nav a[aria-current=page]{background:var(--board);border-color:var(--board);color:#fff}
+nav a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,.hit:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+section[hidden]{display:none}
+.lab{display:grid;gap:24px;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:start}
+.board svg{display:block;width:100%;height:auto;border-radius:18px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+.ctl{display:grid;gap:16px}
+.lbl{font-weight:700;font-size:14px;margin-bottom:6px;display:block}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+button{font:inherit;color:inherit;cursor:pointer}
+.sb{min-height:44px;padding:0 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);font-weight:600}
+.sb[aria-pressed=true]{background:var(--board);border-color:var(--board);color:#fff}
+.sb:hover{border-color:var(--board)}
+.brow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;margin-bottom:6px}
+.brow b{width:2.2em}
+select{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px;width:100%}
+.out{color:var(--red)}
+.hint{font-size:14px;color:var(--muted);margin:0}
+.sum{display:flex;flex-wrap:wrap;gap:8px 28px;margin:16px 0 10px}
+.sum div{display:flex;flex-direction:column}
+.sum span{font-size:14px;color:var(--muted)}
+.sum strong{font:800 28px/1.1 "Baloo 2",sans-serif;white-space:nowrap}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-size:14px;color:var(--muted);font-weight:600}
+th:first-child,td:first-child{text-align:left}
+td.br{width:40%;min-width:120px}
+.bar{display:flex;align-items:center;gap:8px}
+.bar i{display:block;height:12px;border-radius:6px;background:var(--gold);min-width:2px}
+.bar u{text-decoration:none;font-variant-numeric:tabular-nums;font-size:14px}
+.why{margin-top:18px;border-left:4px solid var(--gold);padding:4px 0 4px 16px}
+.why p{max-width:70ch}
+.presets{display:grid;gap:6px}
+.presets button{text-align:left;min-height:44px;padding:8px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg)}
+.presets button:hover{border-color:var(--board)}
+.mats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.mats button{min-height:56px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);display:flex;align-items:center;gap:8px;padding:6px 8px;text-align:left;font-size:14px;font-weight:600;line-height:1.2}
+.mats button i{flex:none;width:14px;height:30px;border-radius:3px;border:1px solid rgba(0,0,0,.25)}
+.mats button[aria-pressed=true]{border-color:var(--board);box-shadow:inset 0 0 0 2px var(--board)}
+input[type=range]{width:100%;accent-color:var(--board);height:44px}
+.rng{display:flex;justify-content:space-between;font-size:14px;color:var(--muted)}
+.tag{display:inline-block;padding:2px 10px;border-radius:999px;font-weight:700;font-size:14px;color:#fff}
+.zoom{margin-top:16px}
+.zoom svg{display:block;width:100%;height:auto;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
+.rules{margin:10px 0 0;padding-left:20px}
+.rules li{margin-bottom:4px}
+.note{font-size:13px;color:var(--muted);margin-top:12px}
+.quiz{max-width:1000px}
+.qhead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;color:var(--muted);font-weight:600;margin-bottom:6px}
+.qtext{font:800 clamp(22px,2.6vw,30px)/1.2 "Baloo 2",sans-serif;margin:0 0 16px;text-wrap:balance}
+.pair{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.pair figure{margin:0}
+.pair figcaption{font-weight:700;margin-bottom:6px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.pair figcaption span{font-weight:400;color:var(--muted);font-size:14px}
+.pair svg{display:block;width:100%;height:auto;border-radius:14px}
+.single{max-width:620px}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 8px}
+.opts button{min-height:48px;padding:0 20px;border-radius:12px;border:2px solid var(--line);background:var(--bg);font-weight:700}
+.opts button:hover:not(:disabled){border-color:var(--board)}
+.opts button.right{background:var(--ok);border-color:var(--ok);color:#fff}
+.opts button.wrong{border-color:var(--red);color:var(--red)}
+.fb{min-height:3em}
+.fb b.ok{color:var(--ok)}.fb b.no{color:var(--red)}
+.next{min-height:48px;padding:0 22px;border-radius:12px;border:0;background:var(--board);color:#fff;font-weight:700}
+.flow{fill:none;stroke:#fff3b0;stroke-width:4;stroke-linecap:round;stroke-dasharray:1 17;animation:run linear infinite}
+@keyframes run{to{stroke-dashoffset:-18}}
+.el{animation:slide linear infinite}
+@keyframes slide{to{transform:translateX(60px)}}
+.jig{animation:jig .35s ease-in-out infinite alternate}
+@keyframes jig{to{transform:translate(2px,-2px)}}
+.hit{cursor:pointer}
+svg text{font-family:"Be Vietnam Pro",sans-serif;paint-order:stroke;stroke:var(--board);stroke-width:5px;stroke-linejoin:round}
+@media(prefers-reduced-motion:reduce){.flow,.el,.jig{animation:none}}
+@media(max-width:860px){.lab{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}#labTable th:nth-child(2),#labTable td:nth-child(2){display:none}td.br{min-width:90px}th,td{padding:6px 4px}.mats{grid-template-columns:repeat(2,minmax(0,1fr))}.sum strong{font-size:24px}}
+</style>
+</head>
+<body>
+<nav style="all:initial;display:flex;align-items:center;gap:10px;padding:8px max(5vw,16px);background:#16325c;font:600 15px 'Be Vietnam Pro',system-ui,sans-serif"><a href="index.html" style="color:#ffc83d;text-decoration:none;min-height:32px;display:inline-flex;align-items:center">← Phòng thí nghiệm ảo</a></nav>
+<header class="band"><div class="wrap">
+<h1>Phòng thí nghiệm mạch điện</h1>
+<p class="lead">Buổi 23 và 24: mạch nối tiếp, mạch song song và điện trở. Lắp mạch, bật công tắc, rồi so sánh độ sáng của bóng đèn.</p>
+<nav aria-label="Phần thí nghiệm">
+<a href="#lap-mach" data-t="lap-mach">Lắp mạch</a>
+<a href="#dien-tro" data-t="dien-tro">Điện trở và vật liệu</a>
+<a href="#thu-thach" data-t="thu-thach">Thử thách dự đoán</a>
+</nav>
+</div></header>
+
+<main>
+<section id="s-lap-mach" class="band"><div class="wrap lab">
+<div>
+<div class="board" id="labBoard"></div>
+<div class="sum" id="labSum"></div>
+<div class="scroll"><table id="labTable"></table></div>
+<div class="why"><h3>Vì sao?</h3><div id="labWhy"></div></div>
+</div>
+<div class="ctl">
+<div class="panel ctl">
+<div><span class="lbl">Kiểu mắc</span><div class="seg" id="cMode"></div></div>
+<div><span class="lbl">Số bóng đèn</span><div class="seg" id="cN"></div></div>
+<div><span class="lbl">Nguồn điện (mỗi pin 1,5 V)</span><div class="seg" id="cCells"></div></div>
+<div><span class="lbl">Điện trở từng bóng</span><div id="cBulbs"></div></div>
+<div class="seg"><button class="sb" id="cSw"></button><button class="sb" id="cReset">Đặt lại</button></div>
+<p class="hint">Bấm vào bóng đèn hoặc công tắc trên bảng để tháo, lắp, bật, tắt.</p>
+</div>
+<div class="panel">
+<h3>Thử nhanh</h3>
+<div class="presets" id="presets"></div>
+</div>
+</div>
+</div></section>
+
+<section id="s-dien-tro" class="band" hidden><div class="wrap lab">
+<div>
+<div class="board" id="matBoard"></div>
+<div class="zoom"><h3>Phóng to bên trong vật liệu</h3><div id="matZoom"></div><p class="hint" id="zoomCap"></p></div>
+</div>
+<div class="ctl">
+<div class="panel ctl">
+<div><span class="lbl">Kẹp vật liệu vào mạch</span><div class="mats" id="mats"></div></div>
+<div><label class="lbl" for="len">Chiều dài dây: <span id="lenV"></span></label><input type="range" id="len" min="1" max="5" step="1"><div class="rng"><span>ngắn</span><span>dài</span></div></div>
+<div><span class="lbl">Độ dày dây</span><div class="seg" id="thick"></div></div>
+</div>
+<div class="panel" id="matRes"></div>
+</div>
+</div></section>
+
+<section id="s-thu-thach" class="band" hidden><div class="wrap quiz" id="quiz"></div></section>
+</main>
+
+<script>
+{
+const PREF=1.5;
+const MATS=[
+{id:'cu',n:'Dây đồng',r:.1,c:'#d9823b',k:0,t:'Đồng có rất nhiều electron tự do, chúng chạy qua dễ dàng nên điện trở rất nhỏ. Dây điện trong nhà làm bằng đồng vì vậy.'},
+{id:'al',n:'Dây nhôm',r:.16,c:'#b9c2c9',k:0,t:'Nhôm dẫn điện gần tốt bằng đồng và nhẹ hơn, nên hay dùng làm dây điện cao thế.'},
+{id:'fe',n:'Dây sắt',r:.58,c:'#7a7d82',k:0,t:'Sắt là kim loại nên vẫn dẫn điện, nhưng cản dòng điện nhiều hơn đồng khoảng 6 lần.'},
+{id:'nc',n:'Dây nicrom',r:6.5,c:'#9a9c86',k:1,t:'Nicrom là hợp kim có điện trở lớn. Electron va chạm nhiều nên dây nóng lên, vì thế nó được dùng làm dây đốt trong máy sấy tóc, bàn là.'},
+{id:'gr',n:'Ruột bút chì',r:14,c:'#3a3a3a',k:1,t:'Ruột bút chì là than chì. Nó không phải kim loại nhưng vẫn dẫn điện, chỉ là kém nên bóng sáng mờ.'},
+{id:'pl',n:'Thanh nhựa',r:Infinity,c:'#3d8fd6',k:2,t:'Nhựa là chất cách điện: electron bị giữ chặt nên không có dòng điện. Dây điện được bọc nhựa để bảo vệ chúng ta.'},
+{id:'wd',n:'Que gỗ khô',r:Infinity,c:'#b07a45',k:2,t:'Gỗ khô cách điện. Nhưng gỗ ướt có thể dẫn điện, nên không bao giờ dùng que ướt chạm vào dây điện.'},
+{id:'rb',n:'Dây cao su',r:Infinity,c:'#26292c',k:2,t:'Cao su cách điện rất tốt, nên găng tay và ủng của thợ điện làm bằng cao su.'},
+{id:'gl',n:'Que thủy tinh',r:Infinity,c:'#bfe3ea',k:2,t:'Thủy tinh cách điện, vì thế các cột điện dùng sứ hoặc thủy tinh để đỡ dây.'}];
+const KIND=[['Dẫn điện tốt','#1d7a4f'],['Dẫn điện kém','#b7791f'],['Cách điện','#c0392b']];
+const TH=[null,{n:'Mảnh',f:.5,w:8},{n:'Vừa',f:1,w:16},{n:'To',f:2,w:28}];
+const mat=id=>MATS.find(m=>m.id===id);
+const f=(x,d=2)=>x.toFixed(d).replace('.',',');
+const fr=x=>isFinite(x)?(x<10?f(x,x<1?2:1):f(x,0)).replace(/,0+$/,''):'rất lớn';
+const sampleR=s=>{const m=mat(s.mat);return isFinite(m.r)?m.r*(s.L/3)/TH[s.T].f:Infinity};
+
+function solve(c){
+  const V=c.cells*1.5,b=c.bulbs.map(()=>({I:0,U:0,P:0}));let I=0,R=0;
+  if(c.mode==='s'){
+    R=c.bulbs.reduce((a,x)=>a+x.R,0)+(c.sample?sampleR(c.sample):0);
+    if(c.sw&&isFinite(R)&&c.bulbs.every(x=>x.in)){I=V/R;c.bulbs.forEach((x,i)=>{b[i]={I,U:I*x.R,P:I*I*x.R}})}
+  }else{
+    c.bulbs.forEach((x,i)=>{if(c.sw&&x.in){const j=V/x.R;b[i]={I:j,U:V,P:j*V};I+=j}});
+    const g=c.bulbs.filter(x=>x.in).reduce((a,x)=>a+1/x.R,0);R=g?1/g:Infinity;
+  }
+  return{V,I,R,b};
+}
+const pct=P=>Math.round(P/PREF*100);
+
+let uidN=0;const NARROW=matchMedia('(max-width:600px)');
+function draw(c,s,o={}){
+  const u='u'+(uidN++),cp=o.compact,fs=cp||o.big?28:16,sf=o.big?26:16,n=c.bulbs.length;
+  const L=90,Rt=710,T=90,B=380,cy=235;
+  const H=c.cells*50,bt=cy-H/2,bb=cy+H/2;
+  let wire='',flow='',parts='';
+  const fl=(d,I)=>I>0?`<path class="flow" d="${d}" style="animation-duration:${Math.min(4,Math.max(.15,.12/I)).toFixed(2)}s"/>`:'';
+  const xs=c.mode==='s'?{1:[400],2:[300,500],3:[250,400,550]}[n]:{1:[480],2:[360,600],3:[300,480,660]}[n];
+  if(c.mode==='s'){
+    const d=`M${L},${bt} L${L},${T} L${Rt},${T} L${Rt},${B} L${L},${B} L${L},${bb}`;
+    wire=d;flow=fl(d,s.I);
+  }else{
+    const xl=xs[n-1];
+    wire=`M${L},${bt} L${L},${T} L${xl},${T} M${L},${bb} L${L},${B} L${xl},${B} `+xs.map(x=>`M${x},${T} L${x},${B}`).join(' ');
+    flow=fl(`M${L},${bt} L${L},${T} L${xs[0]},${T}`,s.I)+fl(`M${xs[0]},${B} L${L},${B} L${L},${bb}`,s.I);
+    xs.forEach((x,i)=>{
+      flow+=fl(`M${x},${T} L${x},${B}`,s.b[i].I);
+      if(i<n-1){const down=s.b.slice(i+1).reduce((a,y)=>a+y.I,0);flow+=fl(`M${x},${T} L${xs[i+1]},${T}`,down)+fl(`M${xs[i+1]},${B} L${x},${B}`,down)}
+    });
+  }
+  // battery
+  parts+=`<rect x="${L-24}" y="${bt-10}" width="48" height="${H+20}" fill="var(--board)"/>`;
+  for(let k=0;k<c.cells;k++){const y=bt+k*50+3;parts+=`<rect x="${L-6}" y="${y-5}" width="12" height="7" rx="2" fill="#c9d2d8"/><rect x="${L-18}" y="${y}" width="36" height="44" rx="5" fill="#1f2326"/><rect x="${L-18}" y="${y}" width="36" height="17" rx="5" fill="var(--red)"/><rect x="${L-18}" y="${y+10}" width="36" height="7" fill="var(--red)"/><rect x="${L-12}" y="${y+4}" width="5" height="34" rx="2" fill="#fff" opacity=".18"/>`}
+  parts+=`<text x="${L+26}" y="${bt+14}" font-size="${fs+4}" font-weight="700" fill="#ffb3a8">+</text><text x="${L+26}" y="${bb-2}" font-size="${fs+4}" font-weight="700" fill="#e7f2ec">−</text>`;
+  parts+=`<text x="${L+26}" y="${cy+6}" font-size="${fs}" font-weight="700" fill="#e7f2ec">${cp?f(s.V,1).replace(',0','')+' V':c.cells+' pin · '+f(s.V,1).replace(',0','')+' V'}</text>`;
+  // bulbs
+  xs.forEach((x,i)=>{
+    const y=c.mode==='s'?T:cy,bz=c.bulbs[i],P=s.b[i].P,g=Math.min(1,Math.sqrt(P/PREF)/1.5);
+    const lab=(cp||o.big)&&n>=3?`Đ${i+1}`:`Đ${i+1} · ${bz.R} Ω`;
+    const tx=c.mode==='s'?`<text x="${x}" y="${y+(fs>20?52:36)}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="#e7f2ec">${lab}</text>`:`<text x="${x+26}" y="${y+(fs>20?38:30)}" font-size="${fs}" font-weight="700" fill="#e7f2ec">${lab}</text>`;
+    let g1=`<rect x="${x-21}" y="${y-12}" width="42" height="24" rx="5" fill="#5b6670" stroke="#2d343a" stroke-width="2"/><circle cx="${x-12}" cy="${y}" r="3" fill="#c9d2d8"/><circle cx="${x+12}" cy="${y}" r="3" fill="#c9d2d8"/>`;
+    if(bz.in){
+      g1=(g>0?`<circle cx="${x}" cy="${y-46}" r="${30+70*g}" fill="url(#${u}g)" opacity="${(.35+.65*g).toFixed(2)}"/>`:'')+g1+
+      `<rect x="${x-11}" y="${y-28}" width="22" height="17" rx="2" fill="#aab4bb"/><path d="M${x-11} ${y-23}h22M${x-11} ${y-17}h22" stroke="#7d878e" stroke-width="2"/>`+
+      `<circle cx="${x}" cy="${y-50}" r="26" fill="${g>0?`rgba(255,${Math.round(214+30*g)},${Math.round(90+100*g)},${(.35+.65*g).toFixed(2)})`:'rgba(225,238,244,.28)'}" stroke="${g>0?'#fff1b8':'#cfe0e6'}" stroke-width="2"/>`+
+      `<path d="M${x-7} ${y-28}L${x-7} ${y-48}Q${x} ${y-62} ${x+7} ${y-48}L${x+7} ${y-28}" fill="none" stroke="${g>0?'#fffbe6':'#6b7680'}" stroke-width="2.5"/>`;
+    }else{
+      g1+=`<circle cx="${x}" cy="${y-50}" r="26" fill="none" stroke="#ffb3a8" stroke-width="2" stroke-dasharray="5 5"/><text x="${x}" y="${y-44}" text-anchor="middle" font-size="${cp?22:14}" font-weight="700" fill="#ffb3a8">tháo</text>`;
+    }
+    parts+=o.inter?`<g class="hit" data-b="${i}" tabindex="0" role="button" aria-label="${bz.in?'Tháo':'Lắp'} bóng Đ${i+1}">${g1}<rect x="${x-36}" y="${y-84}" width="72" height="100" fill="transparent"/></g>`:g1;
+    parts+=tx;
+  });
+  // sample
+  if(c.sample){
+    const m=mat(c.sample.mat),ins=!isFinite(m.r),h=ins?110:40+c.sample.L*16,w=ins?24:TH[c.sample.T].w;
+    parts+=`<rect x="${Rt-16}" y="${cy-h/2-24}" width="32" height="${h+48}" fill="var(--board)"/>`+
+    `<path d="M${Rt-14} ${cy-h/2-18}h28l-6 14h-16z" fill="#2d343a"/><path d="M${Rt-14} ${cy+h/2+18}h28l-6 -14h-16z" fill="#2d343a"/>`+
+    `<rect x="${Rt-w/2}" y="${cy-h/2-6}" width="${w}" height="${h+12}" rx="3" fill="${m.c}" stroke="rgba(0,0,0,.35)"/>`+
+    `<text x="${Rt-28}" y="${cy+6}" text-anchor="end" font-size="${fs}" font-weight="700" fill="#e7f2ec">${m.n}</text>`;
+  }
+  // ammeter & switch
+  const ax=c.mode==='s'?300:160,sx=c.mode==='s'?500:244;
+  if(!cp)parts+=`<circle cx="${ax}" cy="${B}" r="23" fill="#f7f7f2" stroke="#2d343a" stroke-width="3"/><text x="${ax}" y="${B+7}" text-anchor="middle" font-size="20" font-weight="700" fill="#1a1a1a" style="stroke:none">A</text><text x="${ax}" y="${B+50}" text-anchor="middle" font-size="${sf}" font-weight="700" fill="#fff3b0">${f(s.I)} A</text>`;
+  const lx=c.sw?sx+24:sx+16,ly=c.sw?B:B-24;
+  let sw=`<rect x="${sx-30}" y="${B-8}" width="60" height="16" fill="var(--board)"/><circle cx="${sx-24}" cy="${B}" r="6" fill="#c9d2d8"/><circle cx="${sx+24}" cy="${B}" r="6" fill="#c9d2d8"/><line x1="${sx-24}" y1="${B}" x2="${lx}" y2="${ly}" stroke="#eef1f3" stroke-width="6" stroke-linecap="round"/>`;
+  if(!cp)sw+=`<text x="${sx}" y="${B+50}" text-anchor="middle" font-size="${sf}" fill="#e7f2ec">${c.sw?'đóng':'mở'}</text>`;
+  parts+=o.inter?`<g class="hit" data-sw="1" tabindex="0" role="button" aria-label="${c.sw?'Mở':'Đóng'} công tắc">${sw}<rect x="${sx-34}" y="${B-36}" width="68" height="56" fill="transparent"/></g>`:sw;
+  return `<svg viewBox="0 0 800 460" role="img" aria-label="Sơ đồ mạch điện ${c.mode==='s'?'nối tiếp':'song song'}"><defs><radialGradient id="${u}g"><stop offset="0" stop-color="#fff8d6"/><stop offset=".35" stop-color="#ffd84a" stop-opacity=".75"/><stop offset="1" stop-color="#ffd84a" stop-opacity="0"/></radialGradient><pattern id="${u}h" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r="2" fill="rgba(0,0,0,.22)"/></pattern></defs><rect width="800" height="460" fill="var(--board)"/><rect width="800" height="460" fill="url(#${u}h)"/><path d="${wire}" fill="none" stroke="#6e3c15" stroke-width="10" stroke-linejoin="round"/><path d="${wire}" fill="none" stroke="#e39a4b" stroke-width="6" stroke-linejoin="round"/>${flow}${parts}</svg>`;
+}
+
+/* ---------- Lab ---------- */
+const DEF=()=>({mode:'s',n:2,cells:2,R:[6,6,6],in:[true,true,true],sw:true});
+let st=DEF();
+try{const v=JSON.parse(localStorage.getItem('mach-lab'));if(v&&v.R&&v.in)st=Object.assign(DEF(),v)}catch(e){}
+const cfg=()=>({mode:st.mode,cells:st.cells,sw:st.sw,bulbs:st.R.slice(0,st.n).map((R,i)=>({R,in:st.in[i]}))});
+const $=id=>document.getElementById(id);
+const seg=(el,items,cur,fn)=>{el.innerHTML=items.map(([v,t])=>`<button class="sb" aria-pressed="${v===cur}" data-v="${v}">${t}</button>`).join('');el.onclick=e=>{const b=e.target.closest('button');if(b)fn(b.dataset.v)}};
+
+function explain(c,s){
+  const n=c.bulbs.length,V=f(s.V,1).replace(',0',''),off=c.bulbs.map((b,i)=>b.in?'':'Đ'+(i+1)).filter(Boolean);
+  const diff=new Set(c.bulbs.filter(b=>b.in).map(b=>b.R)).size>1;
+  if(!c.sw)return`<p>Công tắc đang mở nên mạch bị hở. Không có đường kín cho dòng điện, vì vậy bóng nào cũng tắt.</p>`;
+  if(c.mode==='s'){
+    if(off.length)return`<p>Em đã tháo ${off.join(', ')}. Trong mạch nối tiếp, dòng điện chỉ có một đường đi, nên đứt một chỗ là cả mạch tắt. Dây đèn trang trí kiểu cũ hỏng một bóng là tắt cả dây cũng vì lý do này.</p>`;
+    let t=`<p>Dòng điện chỉ có một đường đi, chạy lần lượt qua từng bóng. Điện trở của mạch là ${c.bulbs.map(b=>b.R).join(' + ')} = ${fr(s.R)} Ω, nên cường độ dòng điện là ${V} V : ${fr(s.R)} Ω = ${f(s.I)} A.</p>`;
+    if(n>1)t+=`<p>Các bóng phải chia nhau ${V} V của nguồn. Vì thế mắc thêm bóng nối tiếp thì mỗi bóng sáng yếu đi.</p>`;
+    if(diff)t+=`<p>Dòng điện qua các bóng bằng nhau, nhưng bóng có điện trở lớn hơn nhận phần hiệu điện thế lớn hơn, nên nó sáng hơn.</p>`;
+    return t;
+  }
+  let t=`<p>Mỗi bóng nằm trên một nhánh riêng, nối thẳng vào hai cực của pin, nên bóng nào cũng nhận đủ ${V} V và sáng như khi đứng một mình.</p>`;
+  if(off.length)t+=`<p>${off.join(', ')} đã bị tháo, nhưng các nhánh còn lại vẫn kín mạch nên vẫn sáng như cũ. Đèn trong nhà em được mắc song song là vì vậy.</p>`;
+  if(s.I>0)t+=`<p>Dòng điện trong mạch chính bằng tổng các nhánh: ${s.b.filter(x=>x.I>0).map(x=>f(x.I)).join(' + ')} = ${f(s.I)} A. Càng nhiều nhánh, pin càng phải làm việc nhiều và mau hết hơn.</p>`;
+  if(diff)t+=`<p>Bóng có điện trở nhỏ hơn cho dòng điện lớn hơn đi qua, nên nó sáng hơn.</p>`;
+  return t;
+}
+
+function renderLab(){
+  try{localStorage.setItem('mach-lab',JSON.stringify(st))}catch(e){}
+  const c=cfg(),s=solve(c);
+  $('labBoard').innerHTML=draw(c,s,{inter:true,big:NARROW.matches});
+  seg($('cMode'),[['s','Nối tiếp'],['p','Song song']],st.mode,v=>{st.mode=v;renderLab()});
+  seg($('cN'),[[1,'1 bóng'],[2,'2 bóng'],[3,'3 bóng']].map(([a,b])=>[String(a),b]),String(st.n),v=>{st.n=+v;renderLab()});
+  seg($('cCells'),[['1','1 pin (1,5 V)'],['2','2 pin (3 V)'],['3','3 pin (4,5 V)']],String(st.cells),v=>{st.cells=+v;renderLab()});
+  $('cBulbs').innerHTML=c.bulbs.map((b,i)=>`<div class="brow"><b>Đ${i+1}</b><select id="r${i}" data-i="${i}" aria-label="Điện trở Đ${i+1}">${[3,6,12].map(r=>`<option value="${r}"${r===b.R?' selected':''}>${r} Ω${r===3?' (điện trở nhỏ)':r===12?' (điện trở lớn)':''}</option>`).join('')}</select><button class="sb${b.in?'':' out'}" data-t="${i}">${b.in?'Tháo':'Lắp lại'}</button></div>`).join('');
+  $('cSw').textContent=st.sw?'Mở công tắc':'Đóng công tắc';
+  $('labSum').innerHTML=`<div><span>Nguồn điện</span><strong>${f(s.V,1)} V</strong></div><div><span>${st.mode==='s'?'Điện trở cả mạch':'Điện trở tương đương'}</span><strong>${fr(s.R)} Ω</strong></div><div><span>Dòng điện mạch chính</span><strong>${f(s.I)} A</strong></div>`;
+  $('labTable').innerHTML=`<thead><tr><th>Bóng</th><th>Điện trở</th><th>Hiệu điện thế</th><th>Dòng điện</th><th>Độ sáng</th></tr></thead><tbody>`+
+    c.bulbs.map((b,i)=>{const x=s.b[i],p=pct(x.P);return`<tr><td>Đ${i+1}${b.in?'':' <span class="out">(đã tháo)</span>'}</td><td>${b.R} Ω</td><td>${f(x.U)} V</td><td>${f(x.I)} A</td><td class="br"><div class="bar"><i style="width:${Math.min(100,p/2.25)}%"></i><u>${p}%</u></div></td></tr>`}).join('')+
+    `</tbody>`;
+  $('labWhy').innerHTML=explain(c,s)+`<p class="note">Độ sáng 100% là một bóng 6 Ω nối với 2 pin. Pin và dây được coi là lý tưởng, không có điện trở.</p>`;
+}
+$('cBulbs').addEventListener('change',e=>{const i=e.target.dataset.i;if(i!=null){st.R[i]=+e.target.value;renderLab()}});
+$('cBulbs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b){st.in[b.dataset.t]=!st.in[b.dataset.t];renderLab()}});
+$('cSw').onclick=()=>{st.sw=!st.sw;renderLab()};
+$('cReset').onclick=()=>{st=DEF();renderLab()};
+const act=e=>{const b=e.target.closest('[data-b]'),w=e.target.closest('[data-sw]');if(b){st.in[b.dataset.b]=!st.in[b.dataset.b];renderLab();return true}if(w){st.sw=!st.sw;renderLab();return true}};
+$('labBoard').addEventListener('click',act);
+$('labBoard').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&act(e)){e.preventDefault()}});
+const PRE=[
+['Một bóng, 2 pin: độ sáng chuẩn',{mode:'s',n:1,cells:2,R:[6,6,6]}],
+['Ba bóng nối tiếp: bóng sáng ra sao?',{mode:'s',n:3,cells:2,R:[6,6,6]}],
+['Ba bóng song song: so với nối tiếp',{mode:'p',n:3,cells:2,R:[6,6,6]}],
+['Nối tiếp bóng 3 Ω với bóng 12 Ω',{mode:'s',n:2,cells:2,R:[3,12,6]}],
+['Song song bóng 3 Ω với bóng 12 Ω',{mode:'p',n:2,cells:2,R:[3,12,6]}],
+['Hai bóng nối tiếp, tăng lên 3 pin',{mode:'s',n:2,cells:3,R:[6,6,6]}]];
+$('presets').innerHTML=PRE.map((p,i)=>`<button data-p="${i}">${p[0]}</button>`).join('');
+$('presets').onclick=e=>{const b=e.target.closest('[data-p]');if(b){st=Object.assign(DEF(),JSON.parse(JSON.stringify(PRE[b.dataset.p][1])));renderLab()}};
+
+/* ---------- Materials ---------- */
+const ms={mat:'nc',L:3,T:2};
+$('mats').innerHTML=MATS.map(m=>`<button data-m="${m.id}" aria-pressed="false"><i style="background:${m.c}"></i>${m.n}</button>`).join('');
+$('mats').onclick=e=>{const b=e.target.closest('[data-m]');if(b){ms.mat=b.dataset.m;renderMat()}};
+$('len').oninput=e=>{ms.L=+e.target.value;renderMat()};
+function zoom(I,ins,m){
+  let a='',el='';
+  for(let x=30;x<600;x+=60)for(const y of[30,75,120])a+=`<circle cx="${x}" cy="${y}" r="13" fill="${m.c}" stroke="rgba(0,0,0,.3)"/><text x="${x}" y="${y+5}" text-anchor="middle" font-size="14" font-weight="700" fill="#fff" style="stroke:rgba(0,0,0,.4);stroke-width:3px">+</text>`;
+  if(ins){for(let x=30;x<600;x+=60)for(const y of[30,75,120])el+=`<circle cx="${x+15}" cy="${y-12}" r="4.5" fill="#ffd84a" stroke="#6b5200"/>`;el=`<g class="jig">${el}</g>`}
+  else{for(let x=-60;x<660;x+=30)for(const y of[52,98])el+=`<circle cx="${x+(y===98?15:0)}" cy="${y}" r="4.5" fill="#ffd84a" stroke="#6b5200"/>`;
+    el=I>0?`<g class="el" style="animation-duration:${Math.min(12,60/(150*I)).toFixed(2)}s">${el}</g>`:`<g>${el}</g>`}
+  return `<svg viewBox="0 0 600 150" role="img" aria-label="Electron trong vật liệu">${a}${el}</svg>`;
+}
+function renderMat(){
+  const m=mat(ms.mat),ins=!isFinite(m.r);
+  const c={mode:'s',cells:2,sw:true,bulbs:[{R:6,in:true}],sample:{...ms}},s=solve(c),rs=sampleR(ms),p=pct(s.b[0].P);
+  $('matBoard').innerHTML=draw(c,s,{big:NARROW.matches});
+  [...$('mats').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===ms.mat));
+  $('len').value=ms.L;$('len').disabled=ins;$('lenV').textContent=ins?'(không áp dụng)':ms.L+' đơn vị';
+  seg($('thick'),[1,2,3].map(k=>[String(k),TH[k].n]),String(ms.T),v=>{ms.T=+v;renderMat()});
+  $('thick').querySelectorAll('button').forEach(b=>b.disabled=ins);
+  $('matZoom').innerHTML=zoom(s.I,ins,m);
+  $('zoomCap').textContent=ins?'Electron bị nguyên tử giữ chặt, chỉ rung tại chỗ, không chạy thành dòng.':'Electron tự do chạy qua giữa các nguyên tử. Va chạm càng nhiều, dòng điện càng yếu.';
+  const k=KIND[m.k];
+  $('matRes').innerHTML=`<h2>${m.n} <span class="tag" style="background:${k[1]}">${k[0]}</span></h2>
+  <div class="sum" style="margin-top:6px"><div><span>Điện trở mẫu</span><strong>${fr(rs)} Ω</strong></div><div><span>Dòng điện</span><strong>${f(s.I)} A</strong></div><div><span>Độ sáng bóng</span><strong>${p}%</strong></div></div>
+  <p>${m.t}</p>
+  <h3>Điều cần nhớ</h3><ul class="rules"><li>Dây càng dài thì điện trở càng lớn, bóng càng tối.</li><li>Dây càng to thì điện trở càng nhỏ, bóng càng sáng.</li><li>Kim loại dẫn điện tốt. Nhựa, gỗ khô, cao su, thủy tinh là chất cách điện.</li></ul>
+  <p class="note">Mạch: 2 pin (3 V) và một bóng 6 Ω. Điện trở các mẫu là số minh họa để so sánh, không phải số đo thật.</p>`;
+}
+
+/* ---------- Quiz ---------- */
+const C=(mode,cells,Rs,rm=-1,sample=null)=>({mode,cells,sw:true,bulbs:Rs.map((R,i)=>({R,in:i!==rm})),sample});
+const AB=['Mạch A','Mạch B','Sáng bằng nhau'];
+const QS=[
+{q:'Mạch nào có bóng đèn sáng hơn?',c:[C('s',2,[6]),C('s',2,[6,6])],o:AB,a:0,w:'Mạch B có 2 bóng nối tiếp nên điện trở gấp đôi, dòng điện chỉ còn một nửa. Hai bóng chia nhau 3 V, mỗi bóng chỉ được 1,5 V.'},
+{q:'Cùng 2 bóng, 2 pin. Mạch nào có bóng sáng hơn?',c:[C('s',2,[6,6]),C('p',2,[6,6])],o:AB,a:1,w:'Mắc song song, mỗi bóng nhận đủ 3 V của nguồn. Mắc nối tiếp, hai bóng phải chia nhau 3 V.'},
+{q:'Một bóng đứng riêng, hay mỗi bóng trong hai bóng song song: bóng nào sáng hơn?',c:[C('s',2,[6]),C('p',2,[6,6])],o:AB,a:2,w:'Mỗi nhánh song song được nối thẳng vào pin, giống như một mạch riêng. Nên mỗi bóng sáng như khi đứng một mình.'},
+{q:'Hai mạch chỉ khác số pin. Mạch nào có bóng sáng hơn?',c:[C('s',1,[6]),C('s',2,[6])],o:AB,a:1,w:'Thêm pin thì hiệu điện thế tăng, đẩy dòng điện mạnh hơn qua bóng, nên bóng sáng hơn.'},
+{q:'Mạch A: 1 pin, 1 bóng. Mạch B: 2 pin, 2 bóng nối tiếp. Bóng ở mạch nào sáng hơn?',c:[C('s',1,[6]),C('s',2,[6,6])],o:AB,a:2,w:'Ở mạch B, hai bóng chia nhau 3 V nên mỗi bóng nhận 1,5 V, đúng bằng bóng ở mạch A.'},
+{q:'Bóng 3 Ω và bóng 12 Ω mắc nối tiếp. Bóng nào sáng hơn?',c:[C('s',2,[3,12])],o:['Đ1 (3 Ω)','Đ2 (12 Ω)','Sáng bằng nhau'],a:1,w:'Nối tiếp thì dòng điện qua hai bóng như nhau. Bóng điện trở lớn hơn nhận phần hiệu điện thế lớn hơn, nên toả nhiều năng lượng và sáng hơn.'},
+{q:'Bóng 3 Ω và bóng 12 Ω mắc song song. Bóng nào sáng hơn?',c:[C('p',2,[3,12])],o:['Đ1 (3 Ω)','Đ2 (12 Ω)','Sáng bằng nhau'],a:0,w:'Song song thì hai bóng có cùng hiệu điện thế. Bóng điện trở nhỏ cho dòng điện lớn hơn đi qua, nên sáng hơn. Ngược hẳn với mạch nối tiếp!'},
+{q:'Đ2 bị tháo khỏi mạch nối tiếp. Khi đóng công tắc, Đ1 và Đ3 sẽ thế nào?',c:[C('s',2,[6,6,6],1)],o:['Vẫn sáng','Sáng mạnh hơn','Không sáng'],a:2,w:'Mạch nối tiếp chỉ có một đường cho dòng điện. Tháo một bóng là mạch hở, tất cả đều tắt.'},
+{q:'Đ2 bị tháo khỏi mạch song song. Đ1 và Đ3 sẽ thế nào?',c:[C('p',2,[6,6,6],1)],o:['Sáng như khi đủ 3 bóng','Sáng yếu hơn','Không sáng'],a:0,w:'Mỗi nhánh song song là một đường riêng. Nhánh Đ2 hở không ảnh hưởng đến các nhánh khác.'},
+{q:'Mạch A nối qua dây đồng, mạch B nối qua ruột bút chì cùng cỡ. Mạch nào có bóng sáng hơn?',c:[C('s',2,[6],-1,{mat:'cu',L:3,T:2}),C('s',2,[6],-1,{mat:'gr',L:3,T:2})],o:AB,a:0,w:'Đồng dẫn điện rất tốt. Than chì trong ruột bút chì cản dòng điện nhiều hơn nên bóng ở mạch B mờ hơn.'},
+{q:'Cùng là dây nicrom, mạch B dùng dây dài hơn. Mạch nào có bóng sáng hơn?',c:[C('s',2,[6],-1,{mat:'nc',L:1,T:2}),C('s',2,[6],-1,{mat:'nc',L:5,T:2})],o:AB,a:0,w:'Dây càng dài, electron càng phải đi qua nhiều nguyên tử và va chạm nhiều hơn, nên điện trở lớn hơn và bóng tối hơn.'},
+{q:'Kẹp một thanh nhựa vào chỗ hở của mạch. Bóng đèn sẽ thế nào?',c:[C('s',2,[6],-1,{mat:'pl',L:3,T:2})],o:['Sáng bình thường','Sáng mờ','Không sáng'],a:2,w:'Nhựa là chất cách điện, electron bị giữ chặt nên không có dòng điện chạy qua.'}];
+const qs={i:0,sc:0,ans:null};
+function renderQuiz(){
+  const Q=QS[qs.i],done=qs.ans!==null;
+  const figs=Q.c.map((c0,k)=>{const c={...c0,sw:done},s=solve(c);
+    const cap=done?c.bulbs.map((b,j)=>`Đ${j+1}: ${b.in?pct(s.b[j].P)+'%':'đã tháo'}`).join(', '):'công tắc đang mở';
+    return`<figure><figcaption>${Q.c.length>1?'Mạch '+'AB'[k]:'Mạch điện'}<span>${cap}</span></figcaption>${draw(c,s,{compact:true})}</figure>`}).join('');
+  $('quiz').innerHTML=`<div class="qhead"><span>Câu ${qs.i+1} / ${QS.length}</span><span>Điểm: ${qs.sc}</span></div>
+  <p class="qtext">${Q.q}</p><div class="pair${Q.c.length>1?'':' single'}">${figs}</div>
+  <div class="opts">${Q.o.map((o,k)=>`<button data-o="${k}" ${done?'disabled':''} class="${done&&k===Q.a?'right':done&&k===qs.ans?'wrong':''}">${o}</button>`).join('')}</div>
+  <div class="fb">${done?`<p><b class="${qs.ans===Q.a?'ok':'no'}">${qs.ans===Q.a?'Chính xác!':'Chưa đúng.'}</b> ${Q.w}</p><button class="next" id="qNext">${qs.i<QS.length-1?'Câu tiếp theo':'Xem kết quả'}</button>`:'<p class="hint">Dự đoán trước, rồi bấm một đáp án để đóng công tắc và kiểm tra.</p>'}</div>`;
+}
+function renderEnd(){
+  $('quiz').innerHTML=`<h2>Em được ${qs.sc} / ${QS.length} điểm</h2><p>${qs.sc>=10?'Xuất sắc! Em đã nắm chắc mạch nối tiếp, song song và điện trở.':qs.sc>=7?'Tốt lắm! Hãy quay lại phần Lắp mạch để thử lại những câu còn sai.':'Hãy vào phần Lắp mạch, thử từng trường hợp rồi làm lại nhé.'}</p><button class="next" id="qAgain">Làm lại từ đầu</button>`;
+}
+$('quiz').addEventListener('click',e=>{
+  const o=e.target.closest('[data-o]');
+  if(o&&qs.ans===null){qs.ans=+o.dataset.o;if(qs.ans===QS[qs.i].a)qs.sc++;renderQuiz();return}
+  if(e.target.id==='qNext'){if(qs.i<QS.length-1){qs.i++;qs.ans=null;renderQuiz()}else renderEnd()}
+  if(e.target.id==='qAgain'){qs.i=0;qs.sc=0;qs.ans=null;renderQuiz()}
+});
+
+/* ---------- Routing ---------- */
+const TABS=['lap-mach','dien-tro','thu-thach'];
+function route(){
+  const h=location.hash.slice(1),t=TABS.includes(h)?h:'lap-mach';
+  TABS.forEach(x=>{$('s-'+x).hidden=x!==t});
+  document.querySelectorAll('nav a').forEach(a=>{if(a.dataset.t===t)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+}
+window.addEventListener('hashchange',route);
+renderLab();renderMat();renderQuiz();route();
+NARROW.addEventListener('change',()=>{renderLab();renderMat()});
+}
+</script>
+</body>
+</html>

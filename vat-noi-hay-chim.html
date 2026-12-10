@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thí nghiệm ảo: Vật nổi hay chìm?</title>
+<style>
+  :root{
+    --bg:#f4f7fb; --card:#fff; --ink:#1d2b3a; --muted:#5f6f80; --line:#dde5ee;
+    --blue:#2a6fdb; --green:#1f9d55; --red:#d64545; --amber:#d98e04;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+  header{padding:16px 24px;background:#1d3557;color:#fff}
+  header h1{margin:0;font-size:22px}
+  header p{margin:4px 0 0;opacity:.85;font-size:14px}
+  main{display:grid;grid-template-columns:300px 1fr 330px;gap:16px;padding:16px;max-width:1400px;margin:0 auto}
+  @media (max-width:1100px){main{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .card h2{font-size:16px;margin:0 0 10px}
+  .step{display:inline-block;background:var(--blue);color:#fff;border-radius:50%;width:22px;height:22px;text-align:center;line-height:22px;font-size:13px;margin-right:6px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .opt{border:2px solid var(--line);border-radius:8px;padding:6px 8px;cursor:pointer;background:#fff;text-align:left;font-size:13px;color:var(--ink)}
+  .opt:hover{border-color:#9db7e0}
+  .opt.sel{border-color:var(--blue);background:#eaf1fd}
+  .opt .sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:1px solid #0003}
+  .opt small{display:block;color:var(--muted);font-size:11px}
+  .custom{margin-top:10px;padding:8px;border:1px dashed var(--line);border-radius:8px;display:none}
+  .custom.show{display:block}
+  .custom label{font-size:13px;display:block;margin-top:4px}
+  .custom input{width:100%}
+  .predict{display:flex;gap:6px;margin-top:4px}
+  .predict .opt{flex:1;text-align:center;font-weight:600}
+  .btn{width:100%;padding:10px;border:0;border-radius:8px;font-size:15px;font-weight:700;cursor:pointer;margin-top:10px}
+  .btn.primary{background:var(--blue);color:#fff}
+  .btn.primary:disabled{background:#a9bddb;cursor:not-allowed}
+  .btn.ghost{background:#eef2f7;color:var(--ink)}
+  .hint{font-size:12px;color:var(--muted);margin-top:6px}
+  .stage{display:flex;flex-direction:column;gap:12px}
+  canvas{width:100%;height:auto;background:linear-gradient(#fdfdff,#eef3f9);border-radius:12px;border:1px solid var(--line)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  td,th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left}
+  th{color:var(--muted);font-weight:600}
+  td.num{text-align:right;font-variant-numeric:tabular-nums}
+  .formula{background:#f6f8fb;border-radius:8px;padding:8px 10px;font-size:13px;margin-top:8px;line-height:1.6}
+  .result{border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.55;display:none}
+  .result.show{display:block}
+  .result.ok{background:#e7f6ec;border:1px solid #9fd9b4}
+  .result.no{background:#fdecec;border:1px solid #f0aaaa}
+  .result h3{margin:0 0 4px;font-size:16px}
+  .score{font-size:13px;color:var(--muted)}
+  .history td{font-size:12px}
+  .tag{padding:1px 6px;border-radius:10px;font-size:11px;font-weight:700;color:#fff}
+  .t-noi{background:var(--green)} .t-chim{background:var(--red)} .t-ll{background:var(--amber)}
+  .chk{font-size:13px;margin-top:8px;display:flex;gap:6px;align-items:flex-start}
+  .legend{font-size:12px;color:var(--muted);display:flex;gap:14px;flex-wrap:wrap}
+  .legend b{display:inline-block;width:14px;height:4px;vertical-align:middle;margin-right:4px}
+</style>
+</head>
+<body>
+<nav style="all:initial;display:flex;align-items:center;gap:10px;padding:8px max(5vw,16px);background:#16325c;font:600 15px 'Be Vietnam Pro',system-ui,sans-serif"><a href="index.html" style="color:#ffc83d;text-decoration:none;min-height:32px;display:inline-flex;align-items:center">← Phòng thí nghiệm ảo</a></nav>
+<header>
+  <h1>🧪 Thí nghiệm ảo: Vật nổi hay chìm?</h1>
+  <p>Buổi 14 – Khối lượng riêng · Buổi 15 – Lực đẩy Ác-si-mét (Archimedes)</p>
+</header>
+
+<main>
+  <!-- CỘT TRÁI: chọn -->
+  <section class="card">
+    <h2><span class="step">1</span>Chọn vật</h2>
+    <div class="grid" id="objList"></div>
+    <div class="custom" id="customBox">
+      <label>Khối lượng m = <b id="mVal">50</b> g
+        <input type="range" id="mSlider" min="1" max="500" value="50"></label>
+      <label>Thể tích V = <b id="vVal">100</b> cm³
+        <input type="range" id="vSlider" min="1" max="500" value="100"></label>
+    </div>
+
+    <h2 style="margin-top:16px"><span class="step">2</span>Chọn chất lỏng</h2>
+    <div class="grid" id="liqList"></div>
+
+    <label class="chk"><input type="checkbox" id="challenge">
+      <span><b>Chế độ thử thách:</b> ẩn khối lượng riêng của vật, em tự tính D = m / V</span></label>
+  </section>
+
+  <!-- CỘT GIỮA: bể -->
+  <section class="stage">
+    <div class="card" style="padding:10px">
+      <canvas id="cv" width="640" height="560"></canvas>
+      <div class="legend" style="margin-top:6px">
+        <span><b style="background:#d64545"></b>Trọng lực P</span>
+        <span><b style="background:#2a6fdb"></b>Lực đẩy Ác-si-mét F<sub>A</sub></span>
+        <span>Độ dài mũi tên tỉ lệ với độ lớn của lực</span>
+      </div>
+    </div>
+    <div class="result" id="result"></div>
+  </section>
+
+  <!-- CỘT PHẢI: dự đoán + số liệu -->
+  <section style="display:flex;flex-direction:column;gap:16px">
+    <div class="card">
+      <h2><span class="step">3</span>Dự đoán của em</h2>
+      <div class="predict">
+        <button class="opt" data-p="noi">⬆️ Nổi</button>
+        <button class="opt" data-p="ll">↔️ Lơ lửng</button>
+        <button class="opt" data-p="chim">⬇️ Chìm</button>
+      </div>
+      <button class="btn primary" id="dropBtn" disabled>Thả vật vào bể</button>
+      <button class="btn ghost" id="resetBtn">Lấy vật ra</button>
+      <div class="hint" id="dropHint">Hãy chọn dự đoán trước khi thả vật.</div>
+    </div>
+
+    <div class="card">
+      <h2>📋 Số liệu</h2>
+      <table>
+        <tr><th colspan="2">Vật: <span id="dObjName"></span></th></tr>
+        <tr><td>Khối lượng m</td><td class="num" id="dM"></td></tr>
+        <tr><td>Thể tích V</td><td class="num" id="dV"></td></tr>
+        <tr><td>Khối lượng riêng D<sub>vật</sub></td><td class="num" id="dDo"></td></tr>
+        <tr><th colspan="2">Chất lỏng: <span id="dLiqName"></span></th></tr>
+        <tr><td>Khối lượng riêng D<sub>lỏng</sub></td><td class="num" id="dDl"></td></tr>
+        <tr><th colspan="2">Lực (lấy g = 10 N/kg)</th></tr>
+        <tr><td>Trọng lượng P = 10·m</td><td class="num" id="dP"></td></tr>
+        <tr><td>F<sub>A</sub> lúc này = d·V<sub>chìm</sub></td><td class="num" id="dFA"></td></tr>
+        <tr><td>Phần thể tích chìm</td><td class="num" id="dSub"></td></tr>
+      </table>
+      <div class="formula">
+        D = m / V &nbsp;·&nbsp; d = 10·D<br>
+        F<sub>A</sub> = d<sub>lỏng</sub> · V<sub>chìm</sub>
+      </div>
+    </div>
+  </section>
+
+  <!-- HÀNG DƯỚI: lịch sử -->
+  <section class="card" style="grid-column:1/-1">
+    <h2>📝 Nhật ký thí nghiệm <span class="score" id="score"></span></h2>
+    <table class="history">
+      <thead><tr><th>#</th><th>Vật</th><th>Chất lỏng</th><th>D vật (g/cm³)</th><th>D lỏng (g/cm³)</th><th>Dự đoán</th><th>Kết quả</th><th></th></tr></thead>
+      <tbody id="histBody"><tr><td colspan="8" style="color:var(--muted)">Chưa có lần thử nào.</td></tr></tbody>
+    </table>
+  </section>
+</main>
+
+<script>
+// ===== DỮ LIỆU (khối lượng riêng theo bảng tham khảo phổ thông, g/cm³) =====
+const OBJECTS = [
+  {id:'ban',  name:'Nút bần',      icon:'🍾', D:0.24, V:27,  color:'#c89b6d'},
+  {id:'go',   name:'Khối gỗ thông',icon:'🪵', D:0.50, V:125, color:'#b07a43'},
+  {id:'nen',  name:'Cây nến (sáp)',icon:'🕯️', D:0.90, V:64,  color:'#f4ead0'},
+  {id:'da',   name:'Nước đá',      icon:'🧊', D:0.92, V:64,  color:'#cdeefc'},
+  {id:'trung',name:'Quả trứng gà', icon:'🥚', D:1.08, V:55,  color:'#f2e3c6', egg:true},
+  {id:'nhua', name:'Nhựa PVC',     icon:'🧱', D:1.38, V:64,  color:'#7fb3d5'},
+  {id:'soi',  name:'Hòn sỏi',      icon:'🪨', D:2.60, V:27,  color:'#8a8f98'},
+  {id:'nhom', name:'Nhôm',         icon:'⬜', D:2.70, V:27,  color:'#c9ced6'},
+  {id:'sat',  name:'Sắt',          icon:'🔩', D:7.80, V:27,  color:'#5b6470'},
+  {id:'vang', name:'Vàng',         icon:'🥇', D:19.3, V:8,   color:'#e6b800'},
+  {id:'tutao',name:'Tự tạo vật',   icon:'✏️', D:0.5,  V:100, color:'#9b7ede', custom:true},
+];
+const LIQUIDS = [
+  {id:'con',   name:'Cồn',            D:0.79, color:'rgba(230,240,255,0.55)', drag:9},
+  {id:'dau',   name:'Dầu ăn',         D:0.92, color:'rgba(240,200,60,0.55)',  drag:16},
+  {id:'nuoc',  name:'Nước',           D:1.00, color:'rgba(90,170,240,0.45)',  drag:9},
+  {id:'bien',  name:'Nước biển',      D:1.03, color:'rgba(40,150,170,0.45)',  drag:9},
+  {id:'muoi',  name:'Nước muối đặc',  D:1.20, color:'rgba(160,210,230,0.6)',  drag:10},
+  {id:'matong',name:'Mật ong',        D:1.42, color:'rgba(210,140,20,0.7)',   drag:40},
+  {id:'thuyngan',name:'Thủy ngân',    D:13.6, color:'rgba(185,190,200,0.95)', drag:8},
+];
+
+// ===== TRẠNG THÁI =====
+let obj = OBJECTS[1], liq = LIQUIDS[2], prediction = null;
+let custom = {m:50, V:100};
+const st = {phase:'idle', y:0, v:0, t:0, still:0, Vsub:0}; // y: đáy vật so với đáy bể (cm)
+let history = [], correct = 0;
+
+// Kích thước bể (cm) và tỉ lệ vẽ
+const PX = 10, TANK_W = 40, TANK_DEPTH = 10, TANK_H = 32, L0 = 24, G = 981;
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const TX = (cv.width - TANK_W*PX)/2, FLOOR = cv.height - 100;
+
+const mOf = o => o.custom ? custom.m : +(o.D*o.V).toFixed(1);
+const vOf = o => o.custom ? custom.V : o.V;
+const dOf = o => mOf(o)/vOf(o);
+const side = o => Math.cbrt(vOf(o));     // vật coi như khối lập phương
+const fmt = (x,n=2) => x.toLocaleString('vi-VN',{maximumFractionDigits:n,minimumFractionDigits:0});
+const outcome = () => { const a=dOf(obj), b=liq.D; return Math.abs(a-b) <= 0.005 ? 'll' : (a<b ? 'noi':'chim'); };
+const LABEL = {noi:'Nổi', ll:'Lơ lửng', chim:'Chìm'};
+const TAG = {noi:'t-noi', ll:'t-ll', chim:'t-chim'};
+
+// ===== GIAO DIỆN CHỌN =====
+function buildLists(){
+  const ol = document.getElementById('objList'); ol.innerHTML='';
+  OBJECTS.forEach(o=>{
+    const b=document.createElement('button'); b.className='opt'+(o===obj?' sel':'');
+    b.innerHTML=`${o.icon} ${o.name}<small>${o.custom?'kéo thanh trượt':`m = ${fmt(mOf(o),1)} g · V = ${o.V} cm³`}</small>`;
+    b.onclick=()=>{obj=o; resetDrop(); buildLists();};
+    ol.appendChild(b);
+  });
+  document.getElementById('customBox').classList.toggle('show', !!obj.custom);
+  const ll = document.getElementById('liqList'); ll.innerHTML='';
+  LIQUIDS.forEach(l=>{
+    const b=document.createElement('button'); b.className='opt'+(l===liq?' sel':'');
+    b.innerHTML=`<span class="sw" style="background:${l.color}"></span>${l.name}<small>D = ${fmt(l.D)} g/cm³</small>`;
+    b.onclick=()=>{liq=l; resetDrop(); buildLists();};
+    ll.appendChild(b);
+  });
+  updateData();
+}
+document.querySelectorAll('.predict .opt').forEach(b=>{
+  b.onclick=()=>{
+    if(st.phase!=='idle') return;
+    prediction=b.dataset.p;
+    document.querySelectorAll('.predict .opt').forEach(x=>x.classList.toggle('sel',x===b));
+    document.getElementById('dropBtn').disabled=false;
+    document.getElementById('dropHint').textContent='Bấm "Thả vật vào bể" để kiểm tra dự đoán.';
+  };
+});
+['mSlider','vSlider'].forEach(id=>document.getElementById(id).oninput=e=>{
+  custom[id==='mSlider'?'m':'V']=+e.target.value;
+  document.getElementById('mVal').textContent=custom.m;
+  document.getElementById('vVal').textContent=custom.V;
+  resetDrop();
+});
+document.getElementById('challenge').onchange=updateData;
+document.getElementById('dropBtn').onclick=drop;
+document.getElementById('resetBtn').onclick=()=>{resetDrop(); clearPrediction();};
+
+function clearPrediction(){
+  prediction=null;
+  document.querySelectorAll('.predict .opt').forEach(x=>x.classList.remove('sel'));
+  document.getElementById('dropBtn').disabled=true;
+  document.getElementById('dropHint').textContent='Hãy chọn dự đoán trước khi thả vật.';
+}
+function resetDrop(){
+  st.phase='idle'; st.y=TANK_H+2; st.v=0; st.Vsub=0; st.t=0; st.still=0;
+  document.getElementById('result').className='result';
+  document.querySelectorAll('.predict .opt').forEach(x=>x.disabled=false);
+  updateData();
+}
+function drop(){
+  if(!prediction) return;
+  resetDrop();
+  st.phase='fall';
+  document.getElementById('dropBtn').disabled=true;
+  document.querySelectorAll('.predict .opt').forEach(x=>x.disabled=true);
+}
+
+// ===== SỐ LIỆU =====
+function updateData(){
+  const m=mOf(obj), V=vOf(obj), D=dOf(obj);
+  const hide = document.getElementById('challenge').checked && st.phase!=='done';
+  const P=m/100, FA=liq.D*st.Vsub/100; // N  (m g → kg ×10 N/kg; ρ g/cm³·V cm³ → g)
+  document.getElementById('dObjName').textContent=obj.name;
+  document.getElementById('dM').textContent=fmt(m,1)+' g';
+  document.getElementById('dV').textContent=fmt(V,1)+' cm³';
+  document.getElementById('dDo').innerHTML= hide ? '<b>?</b> (em hãy tự tính)' : `${fmt(D,3)} g/cm³<br><small>= ${fmt(D*1000,0)} kg/m³</small>`;
+  document.getElementById('dLiqName').textContent=liq.name;
+  document.getElementById('dDl').innerHTML=`${fmt(liq.D)} g/cm³<br><small>= ${fmt(liq.D*1000,0)} kg/m³</small>`;
+  document.getElementById('dP').textContent=fmt(P,3)+' N';
+  document.getElementById('dFA').textContent=fmt(FA,3)+' N';
+  document.getElementById('dSub').textContent=fmt(100*st.Vsub/V,0)+' %';
+}
+
+// ===== MÔ PHỎNG =====
+function level(){ return L0 + st.Vsub/(TANK_W*TANK_DEPTH); }
+function step(dt){
+  const s=side(obj), m=mOf(obj);
+  const h=Math.max(0,Math.min(s, level()-st.y));
+  st.Vsub=s*s*h;
+  const frac=h/s;
+  const Fb=liq.D*st.Vsub*G, W=m*G;
+  let a=(Fb-W)/m - liq.drag*frac*st.v - 0.3*st.v;
+  st.v+=a*dt; st.y+=st.v*dt;
+  if(st.y<=0){ st.y=0; if(st.v<0) st.v=-st.v*0.15; }
+  const pinned = st.y===0 && Fb<W;
+  if(Math.abs(st.v)<0.8 && (pinned || Math.abs(a)<8)) st.still+=dt; else st.still=0;
+}
+let last=performance.now();
+function loop(now){
+  const dt=Math.min(0.05,(now-last)/1000)*0.7; last=now;
+  if(st.phase==='fall'){
+    for(let i=0;i<20;i++) step(dt/20);
+    st.t+=dt;
+    if((st.still>0.4 && st.t>1) || st.t>8) finish();
+    updateData();
+  }
+  draw();
+  requestAnimationFrame(loop);
+}
+
+function finish(){
+  st.phase='done';
+  const res=outcome(), ok=res===prediction;
+  if(ok) correct++;
+  history.unshift({o:obj.name, l:liq.name, Do:dOf(obj), Dl:liq.D, p:prediction, r:res, ok});
+  renderHistory(); explain(res, ok); updateData();
+  document.querySelectorAll('.predict .opt').forEach(x=>x.disabled=false);
+  prediction=null;
+  document.querySelectorAll('.predict .opt').forEach(x=>x.classList.remove('sel'));
+  document.getElementById('dropHint').textContent='Chọn vật hoặc chất lỏng khác, dự đoán rồi thả tiếp!';
+}
+
+function explain(res, ok){
+  const m=mOf(obj), V=vOf(obj), Do=dOf(obj), Dl=liq.D;
+  const P=m/100, FAmax=Dl*V/100;
+  let body='';
+  const calc=`<b>Bước 1 – Tính khối lượng riêng:</b> D<sub>vật</sub> = m / V = ${fmt(m,1)} / ${fmt(V,1)} ≈ <b>${fmt(Do,3)} g/cm³</b>; D<sub>${liq.name.toLowerCase()}</sub> = <b>${fmt(Dl)} g/cm³</b>.<br>`;
+  if(res==='chim'){
+    body=`${calc}<b>Bước 2 – So sánh:</b> D<sub>vật</sub> &gt; D<sub>lỏng</sub>, nên vật <b>chìm</b>.<br>
+    <b>Bước 3 – Giải thích bằng lực:</b> Khi ngập hoàn toàn, lực đẩy Ác-si-mét lớn nhất chỉ là F<sub>A</sub> = d·V = ${fmt(FAmax,3)} N, nhỏ hơn trọng lượng P = ${fmt(P,3)} N. Hợp lực hướng xuống nên vật chìm xuống đáy bể.`;
+  } else if(res==='noi'){
+    const pct=100*Do/Dl;
+    body=`${calc}<b>Bước 2 – So sánh:</b> D<sub>vật</sub> &lt; D<sub>lỏng</sub>, nên vật <b>nổi</b>.<br>
+    <b>Bước 3 – Giải thích bằng lực:</b> Nếu ngập hết, F<sub>A</sub> = ${fmt(FAmax,3)} N lớn hơn P = ${fmt(P,3)} N, nên vật bị đẩy lên. Vật nổi lên cho đến khi phần chìm vừa đủ để F<sub>A</sub> = P = ${fmt(P,3)} N.
+    Khi đó phần chìm chiếm D<sub>vật</sub> / D<sub>lỏng</sub> ≈ <b>${fmt(pct,0)} %</b> thể tích vật.`;
+  } else {
+    body=`${calc}<b>Bước 2 – So sánh:</b> D<sub>vật</sub> = D<sub>lỏng</sub>, nên vật <b>lơ lửng</b> trong chất lỏng.<br>
+    <b>Bước 3 – Giải thích bằng lực:</b> Khi ngập hoàn toàn, F<sub>A</sub> = ${fmt(FAmax,3)} N bằng P = ${fmt(P,3)} N. Hai lực cân bằng nên vật đứng yên ở bất kỳ độ sâu nào.`;
+  }
+  const r=document.getElementById('result');
+  r.className='result show '+(ok?'ok':'no');
+  r.innerHTML=`<h3>${ok?'🎉 Dự đoán đúng!':'🤔 Chưa đúng rồi!'} Vật ${LABEL[res].toLowerCase()} trong ${liq.name.toLowerCase()}.</h3>${body}`;
+}
+
+function renderHistory(){
+  document.getElementById('score').textContent=`· Đúng ${correct}/${history.length}`;
+  document.getElementById('histBody').innerHTML=history.map((h,i)=>`<tr>
+    <td>${history.length-i}</td><td>${h.o}</td><td>${h.l}</td>
+    <td class="num">${fmt(h.Do,3)}</td><td class="num">${fmt(h.Dl)}</td>
+    <td><span class="tag ${TAG[h.p]}">${LABEL[h.p]}</span></td>
+    <td><span class="tag ${TAG[h.r]}">${LABEL[h.r]}</span></td>
+    <td>${h.ok?'✅':'❌'}</td></tr>`).join('');
+}
+
+// ===== VẼ =====
+function arrow(x,y,len,color,label){
+  if(Math.abs(len)<2) return;
+  const dir=Math.sign(len), y2=y+len;
+  ctx.strokeStyle=color; ctx.fillStyle=color; ctx.lineWidth=4;
+  ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x,y2-dir*8); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x,y2); ctx.lineTo(x-7,y2-dir*12); ctx.lineTo(x+7,y2-dir*12); ctx.closePath(); ctx.fill();
+  ctx.font='bold 14px Segoe UI, Arial'; ctx.fillText(label,x+10,y2-dir*4);
+}
+function draw(){
+  ctx.clearRect(0,0,cv.width,cv.height);
+  const tankTop=FLOOR-TANK_H*PX, Ly=FLOOR-level()*PX;
+  // chất lỏng
+  ctx.fillStyle=liq.color; ctx.fillRect(TX,Ly,TANK_W*PX,FLOOR-Ly);
+  ctx.strokeStyle='rgba(0,0,0,0.15)'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(TX,Ly); ctx.lineTo(TX+TANK_W*PX,Ly); ctx.stroke();
+  // vạch mực chất lỏng ban đầu
+  ctx.setLineDash([5,4]); ctx.strokeStyle='#888';
+  const L0y=FLOOR-L0*PX; ctx.beginPath(); ctx.moveTo(TX+TANK_W*PX-60,L0y); ctx.lineTo(TX+TANK_W*PX,L0y); ctx.stroke(); ctx.setLineDash([]);
+  // vạch chia
+  ctx.fillStyle='#555'; ctx.font='11px Arial';
+  for(let c=0;c<=TANK_H;c+=4){ const yy=FLOOR-c*PX; ctx.fillRect(TX-8,yy,8,1); ctx.fillText(c+' cm',TX-46,yy+4); }
+  // vật
+  const s=side(obj)*PX, ox=cv.width/2-s/2, oy=FLOOR-st.y*PX-s;
+  ctx.fillStyle=obj.color; ctx.strokeStyle='rgba(0,0,0,0.45)'; ctx.lineWidth=2;
+  ctx.beginPath();
+  if(obj.egg) ctx.ellipse(ox+s/2,oy+s/2,s*0.42,s/2,0,0,Math.PI*2);
+  else if(ctx.roundRect) ctx.roundRect(ox,oy,s,s,4); else ctx.rect(ox,oy,s,s);
+  ctx.fill(); ctx.stroke();
+  // phần chìm tô đậm
+  if(st.Vsub>0){
+    ctx.save(); ctx.beginPath(); ctx.rect(ox-2,Ly,s+4,oy+s-Ly+2); ctx.clip();
+    ctx.fillStyle='rgba(0,40,90,0.18)';
+    ctx.beginPath(); if(obj.egg) ctx.ellipse(ox+s/2,oy+s/2,s*0.42,s/2,0,0,Math.PI*2); else ctx.rect(ox,oy,s,s); ctx.fill();
+    ctx.restore();
+  }
+  ctx.font=Math.max(12,Math.min(28,s*0.5))+'px Segoe UI Emoji, Apple Color Emoji, sans-serif';
+  ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(obj.icon,ox+s/2,oy+s/2);
+  ctx.textAlign='start'; ctx.textBaseline='alphabetic';
+  // thành bể
+  ctx.strokeStyle='#4a5a6a'; ctx.lineWidth=4;
+  ctx.beginPath(); ctx.moveTo(TX,tankTop); ctx.lineTo(TX,FLOOR); ctx.lineTo(TX+TANK_W*PX,FLOOR); ctx.lineTo(TX+TANK_W*PX,tankTop); ctx.stroke();
+  // mũi tên lực
+  const P=mOf(obj), FA=liq.D*st.Vsub, FAmax=liq.D*vOf(obj);
+  const scale=90/Math.max(P,FAmax);
+  const cx=ox+s/2, cy=oy+s/2;
+  arrow(cx-12,cy,P*scale,'#d64545','P');
+  if(st.Vsub>0) arrow(cx+12,cy,-FA*scale,'#2a6fdb','Fₐ');
+  // nhãn
+  ctx.fillStyle='#1d2b3a'; ctx.font='bold 15px Segoe UI, Arial';
+  ctx.fillText(`${liq.name} · D = ${fmt(liq.D)} g/cm³`, TX+8, FLOOR+28);
+  if(st.phase==='idle'){ ctx.font='14px Segoe UI, Arial'; ctx.fillStyle='#5f6f80'; ctx.fillText('Vật đang treo phía trên bể – hãy dự đoán rồi thả!', TX+8, 22); }
+}
+
+buildLists(); resetDrop(); requestAnimationFrame(loop);
+</script>
+</body>
+</html>

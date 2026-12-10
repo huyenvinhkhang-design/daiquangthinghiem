@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="vi" data-lang="both">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mô phỏng hệ tuần hoàn</title>
+<meta name="claude:search" content="Interactive bilingual (Vietnamese and English) simulation of the human circulatory system for primary science students. Shows a beating four-chamber heart with opening and closing valves and red and blue blood cells flowing through the pulmonary and systemic loops; click any part for an explanation, follow a blood drop step by step, then take a quiz. Like an animated textbook anatomy plate with a heart diagram, vessel cross-sections, blood components and keywords.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Be+Vietnam+Pro:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, clear teacher for 9–10 year olds; every word in Vietnamese and English.
+   IDEA: a textbook anatomy plate that comes alive — the heart beats and the cells travel.
+   PICTURE: a large schematic heart between lungs and body, with flowing red/blue cells.
+   COLOUR and TYPE: blood red + vein blue on white (deep navy at night), yellow highlight; Baloo 2 titles, Be Vietnam Pro body.
+   LAYOUT: sim + info panel first screen, then vessels, blood, cases, quiz, keywords in bands. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#10131c);--ink:light-dark(#1b1d26,#eef0f6);--muted:light-dark(#5d6170,#a8adbd);
+--card:light-dark(#f6f3f2,#1a1e2a);--line:light-dark(#e3dcda,#2c3242);
+--red:light-dark(#d1213a,#ff5a6e);--blue:light-dark(#2f5fc4,#6c95ff);--hi:#ffc23d;
+--muscle:light-dark(#f7c9c9,#4a2630);--muscle2:light-dark(#eba3a6,#6a2f3b);
+--ra:light-dark(#c9d6f6,#26365e);--la:light-dark(#f6c2c8,#5a2431)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Baloo 2",system-ui,sans-serif;line-height:1.05;text-wrap:balance;margin:0 0 .4em}
+h1{font-size:clamp(30px,4.4vw,48px)}h2{font-size:clamp(26px,3.2vw,36px)}h3{font-size:20px}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.alt{background:var(--card)}
+[data-lang=vi] .en,[data-lang=en] .vi{display:none}
+[data-lang=both] p.en,[data-lang=both] div.en{color:var(--muted);font-size:15px}
+[data-lang=both] span.vi+span.en::before{content:" · "}
+[data-lang=both] :is(h1,h2) span.en{display:block;font-size:.6em;color:var(--muted);margin-top:.15em}
+[data-lang=both] :is(header p,.note,.comp button) span.vi+span.en{display:block;margin-top:4px;color:var(--muted)}
+[data-lang=both] :is(h1,h2,header p,.note,.comp button) span.vi+span.en::before{content:none}
+.comp button b span.en::before{content:" · "!important}
+[data-lang=both] .chain .en{display:none}
+[data-lang=vi] .b,[data-lang=en] .b,[data-lang=both] .solo{display:none}
+header.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+header.top p{margin:0;max-width:62ch;color:var(--muted)}
+.seg{display:inline-flex;border:2px solid var(--line);border-radius:999px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:none;min-height:40px;padding:0 14px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button{font:600 15px "Be Vietnam Pro",sans-serif;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:12px;min-height:44px;padding:0 14px;cursor:pointer}
+button:hover{border-color:var(--muted)}button:focus-visible,input:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+button.on{background:var(--hi);border-color:var(--hi);color:#1b1d26}
+.sim{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;margin-top:20px}
+.stage{background:var(--card);border-radius:20px;padding:10px;position:relative}
+.stage svg{width:100%;height:auto;display:block}
+.phase{font:600 14px "Be Vietnam Pro";background:var(--bg);border-radius:999px;padding:4px 12px;margin:4px 0 0 4px;display:inline-flex;gap:8px;align-items:center}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--red)}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.ctrl label{display:flex;gap:8px;align-items:center;font-weight:600;font-size:15px}
+input[type=range]{width:140px;accent-color:var(--red)}
+.panel{background:var(--card);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:10px}
+.panel .tag{font-size:13px;font-weight:600;color:var(--muted)}
+.panel h3{font-size:26px;margin:0}.panel h3 small{display:block;font-size:17px;color:var(--muted)}
+.panel p{margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:10px;border-top:2px solid var(--line)}
+.chips button{min-height:36px;font-size:13px;padding:0 10px;border-radius:999px}
+.tour{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px}.tour button{padding:4px 10px;height:auto}
+.note{font-size:13px;color:var(--muted)}
+svg text{font-family:"Be Vietnam Pro",sans-serif;font-weight:600;fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round;pointer-events:none}
+svg text.e{font-size:11px;fill:var(--muted);font-weight:400}
+[data-part]{cursor:pointer;transition:opacity .25s}
+svg.focus [data-part]:not(.hl){opacity:.22}
+.hl{filter:drop-shadow(0 0 5px var(--hi)) drop-shadow(0 0 2px var(--hi))}
+.pipe{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:22}.pin{fill:none;stroke-width:9;stroke-linejoin:round;opacity:.35;stroke:#fff}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:16px}
+.card{background:var(--bg);border:2px solid var(--line);border-radius:18px;padding:18px}
+.alt .card{background:var(--bg)}
+.card svg{width:100%;height:150px;display:block;margin-bottom:8px}
+.card p{margin:.3em 0}
+.blood{display:grid;grid-template-columns:200px minmax(0,1fr);gap:24px;align-items:center;margin-top:16px}
+.blood svg{width:100%;max-width:200px}
+.comp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.comp button{text-align:left;padding:12px;height:auto;display:block}
+.comp button b{display:block;font-size:16px}
+.chain{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0}
+.chain span{background:var(--card);border-radius:10px;padding:4px 10px;font-size:14px;font-weight:600}
+.chain i{font-style:normal;color:var(--red);font-weight:800}
+.quiz{max-width:760px}
+.q{background:var(--bg);border:2px solid var(--line);border-radius:20px;padding:20px}
+.opts{display:grid;gap:8px;margin:14px 0}
+.opts button{text-align:left;height:auto;padding:10px 14px;line-height:1.35}
+.opts button.ok{background:#2fae66;border-color:#2fae66;color:#fff}.opts button.no{background:var(--red);border-color:var(--red);color:#fff}
+.bar{height:8px;border-radius:9px;background:var(--line);overflow:hidden;margin-bottom:12px}.bar>div{height:100%;background:var(--red);transition:width .3s}
+.kw{columns:2 300px;column-gap:32px;padding:0;margin:16px 0 0;list-style:none}
+.kw li{break-inside:avoid;padding:7px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px}
+.kw li b{font-weight:600}.kw li span{color:var(--muted);text-align:right}
+footer{font-size:13px;color:var(--muted)}
+@media(max-width:900px){.sim{grid-template-columns:minmax(0,1fr)}.grid3{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.blood{grid-template-columns:minmax(0,1fr)}.blood svg{max-width:140px;margin:auto}.comp{grid-template-columns:minmax(0,1fr)}svg text.e{display:none}.phase{position:static;margin-bottom:6px;display:inline-flex}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<nav style="all:initial;display:flex;align-items:center;gap:10px;padding:8px max(5vw,16px);background:#16325c;font:600 15px 'Be Vietnam Pro',system-ui,sans-serif"><a href="index.html" style="color:#ffc83d;text-decoration:none;min-height:32px;display:inline-flex;align-items:center">← Phòng thí nghiệm ảo</a></nav>
+<section class="band"><div class="wrap">
+<header class="top">
+  <div>
+    <h1><span class="vi">Hệ tuần hoàn của con người</span><span class="en">The human circulatory system</span></h1>
+    <p><span class="vi">Tim, mạch máu và máu cùng chở oxy, chất dinh dưỡng và hormone đến từng tế bào, rồi mang khí CO₂ đi. Bấm vào bất kỳ bộ phận nào để tìm hiểu.</span><span class="en"> Heart, blood vessels and blood carry oxygen, nutrients and hormones to every cell and take carbon dioxide away. Click any part to learn about it.</span></p>
+  </div>
+  <div class="seg" role="group" aria-label="Ngôn ngữ / Language">
+    <button data-l="vi" aria-pressed="false">Tiếng Việt</button><button data-l="both" aria-pressed="true">Song ngữ</button><button data-l="en" aria-pressed="false">English</button>
+  </div>
+</header>
+
+<div class="sim">
+<div>
+<div class="stage">
+<div class="phase"><span class="dot" id="pdot"></span><span id="ptext"></span></div>
+<svg id="hs" viewBox="20 0 770 620" role="img" aria-label="Sơ đồ tim và hai vòng tuần hoàn">
+<defs>
+<linearGradient id="gBR" x1="0" x2="1"><stop offset="0" stop-color="var(--blue)"/><stop offset="1" stop-color="var(--red)"/></linearGradient>
+</defs>
+<!-- lungs -->
+<g data-part="lungs"><rect x="290" y="24" width="220" height="80" rx="26" fill="url(#gBR)" opacity=".28"/>
+<path d="M300,104 L320,40 360,100 400,40 440,100 480,40 510,64" fill="none" stroke="url(#gBR)" stroke-width="5" stroke-linejoin="round" opacity=".8"/></g>
+<!-- body organs -->
+<g data-part="body"><rect x="290" y="516" width="220" height="80" rx="26" fill="url(#gBR)" opacity=".28"/>
+<path d="M510,556 L480,596 440,520 400,596 360,520 320,596 290,556" fill="none" stroke="url(#gBR)" stroke-width="5" stroke-linejoin="round" opacity=".8"/></g>
+<!-- vessels -->
+<g data-part="vc"><path class="pipe" stroke="var(--blue)" d="M290,556 H150 V255 H282"/><path class="pin" d="M290,556 H150 V255 H282"/></g>
+<g data-part="pa"><path class="pipe" stroke="var(--blue)" d="M390,312 V140 H300 V104"/><path class="pin" d="M390,312 V140 H300 V104"/></g>
+<g data-part="pv"><path class="pipe" stroke="var(--red)" d="M510,64 H580 V255 H518"/><path class="pin" d="M510,64 H580 V255 H518"/></g>
+<g data-part="aorta"><path class="pipe" stroke="var(--red)" d="M518,410 H660 V556 H510"/><path class="pin" d="M518,410 H660 V556 H510"/></g>
+<!-- heart muscle -->
+<path d="M262,232 Q262,198 298,198 L502,198 Q538,198 538,232 L538,402 Q534,470 400,498 Q266,470 262,402 Z" fill="var(--muscle)" stroke="var(--muscle2)" stroke-width="3"/>
+<g data-part="septum"><path d="M395,312 L405,312 L405,486 L395,488 Z" fill="var(--muscle2)"/></g>
+<g data-part="ra" id="ra"><rect x="280" y="210" width="95" height="90" rx="30" fill="var(--ra)" stroke="var(--blue)" stroke-width="4"/></g>
+<g data-part="la" id="la"><rect x="425" y="210" width="95" height="90" rx="30" fill="var(--la)" stroke="var(--red)" stroke-width="4"/></g>
+<g data-part="rv" id="rv"><path d="M280,312 L392,312 L392,474 Q328,446 280,392 Z" fill="var(--ra)" stroke="var(--blue)" stroke-width="4" stroke-linejoin="round"/></g>
+<g data-part="lv" id="lv"><path d="M408,312 L520,312 L520,396 Q512,462 408,484 Z" fill="var(--la)" stroke="var(--red)" stroke-width="10" stroke-linejoin="round"/></g>
+<!-- valves -->
+<g data-part="tri"><circle cx="327" cy="306" r="18" fill="transparent"/><path id="v-tri" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/></g>
+<g data-part="mit"><circle cx="472" cy="306" r="18" fill="transparent"/><path id="v-mit" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/></g>
+<g data-part="pvv"><circle cx="390" cy="300" r="16" fill="transparent"/><path id="v-pul" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g>
+<g data-part="aov"><circle cx="524" cy="410" r="16" fill="transparent"/><path id="v-aor" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g>
+<!-- cells -->
+<g id="cells" pointer-events="none"></g>
+<circle id="drop" r="13" fill="none" stroke="var(--hi)" stroke-width="5" opacity="0"/>
+<!-- labels -->
+<text x="400" y="18" text-anchor="middle" class="vi solo">Phổi</text><text x="400" y="18" text-anchor="middle" class="en solo">Lungs</text><text x="400" y="18" text-anchor="middle" class="b">Phổi · Lungs</text>
+<text x="400" y="614" text-anchor="middle" class="vi solo">Các cơ quan trong cơ thể</text><text x="400" y="614" text-anchor="middle" class="en solo">Body organs</text><text x="400" y="614" text-anchor="middle" class="b">Các cơ quan · Body organs</text>
+<text x="327" y="250" text-anchor="middle" class="vi" font-size="13">Tâm nhĩ phải</text><text x="327" y="266" text-anchor="middle" class="en e">Right atrium</text>
+<text x="472" y="250" text-anchor="middle" class="vi" font-size="13">Tâm nhĩ trái</text><text x="472" y="266" text-anchor="middle" class="en e">Left atrium</text>
+<text x="334" y="402" text-anchor="middle" class="vi" font-size="13">Tâm thất phải</text><text x="334" y="418" text-anchor="middle" class="en e">Right ventricle</text>
+<text x="462" y="398" text-anchor="middle" class="vi" font-size="13">Tâm thất trái</text><text x="462" y="414" text-anchor="middle" class="en e">Left ventricle</text>
+<text x="140" y="420" text-anchor="end" class="vi">Tĩnh mạch chủ</text><text x="140" y="436" text-anchor="end" class="en e">Vena cava</text>
+<text x="292" y="178" text-anchor="end" class="vi">Động mạch phổi</text><text x="292" y="194" text-anchor="end" class="en e">Pulmonary artery</text>
+<text x="594" y="160" class="vi">Tĩnh mạch phổi</text><text x="594" y="176" class="en e">Pulmonary vein</text>
+<text x="648" y="490" text-anchor="end" class="vi">Động mạch chủ</text><text x="648" y="506" text-anchor="end" class="en e">Aorta</text>
+<text x="270" y="312" text-anchor="end" class="vi" font-size="13">Van 3 lá</text><text x="270" y="328" text-anchor="end" class="en e">Tricuspid valve</text>
+<text x="530" y="312" class="vi" font-size="13">Van 2 lá</text><text x="530" y="328" class="en e">Mitral valve</text>
+<text x="590" y="440" text-anchor="middle" class="vi" font-size="13">Van động mạch chủ</text><text x="590" y="456" text-anchor="middle" class="en e">Aortic valve</text>
+<text x="404" y="168" class="vi" font-size="13">Van động mạch phổi</text><text x="404" y="184" class="en e">Pulmonary valve</text>
+<path d="M402,190 L393,292" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="3 3"/>
+</svg>
+</div>
+<div class="ctrl">
+  <button id="play">⏸ <span class="vi">Dừng</span><span class="en">Pause</span></button>
+  <label><span class="vi">Nhịp tim</span><span class="en">Heart rate</span> <input type="range" id="bpm" min="30" max="140" value="60"> <span id="bpmv">60</span>/<span class="vi">phút</span><span class="en">min</span></label>
+  <button id="lp"><span class="vi">Vòng phổi</span><span class="en">Pulmonary loop</span></button>
+  <button id="ls"><span class="vi">Vòng cơ thể</span><span class="en">Systemic loop</span></button>
+  <button id="anem"><span class="vi">Thiếu máu</span><span class="en">Anemia</span></button>
+</div>
+<p class="note"><span class="vi">Chấm xanh = máu nghèo oxy, chấm đỏ = máu giàu oxy. Sơ đồ đã được đơn giản hóa: tĩnh mạch chủ trên và dưới gộp làm một, các cơ quan gộp làm một ô.</span><span class="en"> Blue dots = deoxygenated blood, red dots = oxygenated blood. The diagram is simplified: superior and inferior vena cava are drawn as one, and all organs as one box.</span></p>
+</div>
+
+<aside class="panel" aria-live="polite">
+  <div class="tour">
+    <button id="tprev" aria-label="Bước trước">◀</button>
+    <button id="tgo" class="on"><span class="vi">Theo một giọt máu</span><span class="en">Follow a blood drop</span></button>
+    <button id="tnext" aria-label="Bước sau">▶</button>
+  </div>
+  <div class="tag" id="itag"></div>
+  <h3 id="ititle"></h3>
+  <div id="ibody"></div>
+  <div class="chips" id="chips"></div>
+</aside>
+</div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+<h2><span class="vi">Ba loại mạch máu</span><span class="en">Three kinds of blood vessels</span></h2>
+<div class="grid3">
+<div class="card">
+<svg viewBox="0 0 200 150"><circle cx="100" cy="75" r="62" fill="var(--red)"/><circle cx="100" cy="75" r="50" fill="var(--muscle2)"/><circle cx="100" cy="75" r="30" fill="var(--la)"/><circle cx="100" cy="75" r="22" fill="var(--red)" opacity=".55"/></svg>
+<h3><span class="vi">Động mạch</span> <span class="en">Artery</span></h3>
+<p class="vi">Đưa máu <b>đi ra khỏi tim</b>. Áp suất máu <b>cao</b> nên thành mạch phải <b>dày và đàn hồi</b>. Không cần van.</p>
+<p class="en">Carries blood away from the heart. Blood is at high pressure, so walls must be thick and elastic. No valves needed.</p>
+</div>
+<div class="card">
+<svg viewBox="0 0 200 150"><circle cx="100" cy="75" r="60" fill="var(--blue)"/><circle cx="100" cy="75" r="52" fill="var(--ra)"/><path d="M48,75 Q78,62 96,40 M152,75 Q122,62 104,40" stroke="var(--blue)" stroke-width="7" fill="none" stroke-linecap="round"/></svg>
+<h3><span class="vi">Tĩnh mạch</span> <span class="en">Vein</span></h3>
+<p class="vi">Đưa máu <b>trở về tim</b>. Áp suất <b>thấp</b> nên thành mạch mỏng, nhưng có <b>van</b> để chống lại trọng lực và ngăn máu <b>chảy ngược</b>.</p>
+<p class="en">Returns blood to the heart. Blood is at low pressure, so walls are thin, but they have valves to fight gravity and prevent backflow.</p>
+</div>
+<div class="card">
+<svg viewBox="0 0 200 150"><rect x="10" y="55" width="180" height="40" rx="20" fill="none" stroke="var(--muted)" stroke-width="3"/><g fill="url(#gBR2)"><ellipse cx="40" cy="75" rx="12" ry="9" fill="var(--red)"/><ellipse cx="72" cy="75" rx="12" ry="9" fill="var(--red)" opacity=".85"/><ellipse cx="104" cy="75" rx="12" ry="9" fill="#8a4aa0"/><ellipse cx="136" cy="75" rx="12" ry="9" fill="var(--blue)" opacity=".85"/><ellipse cx="168" cy="75" rx="12" ry="9" fill="var(--blue)"/></g><g fill="var(--muted)" font-size="12"><text x="60" y="40" style="stroke:none">O₂ ↑</text><text x="120" y="122" style="stroke:none">CO₂ ↓</text></g></svg>
+<h3><span class="vi">Mao mạch</span> <span class="en">Capillary</span></h3>
+<p class="vi">Rất nhỏ, thành chỉ dày <b>một lớp tế bào</b> để O₂ và glucose <b>khuếch tán nhanh</b> vào mô; tế bào hồng cầu đi thành một hàng.</p>
+<p class="en">Microscopic; the wall is only one cell thick to allow fast diffusion of O₂ and glucose into tissues.</p>
+</div>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2><span class="vi">Máu gồm những gì?</span><span class="en">What is blood made of?</span></h2>
+<div class="blood">
+<svg viewBox="0 0 120 300" id="tube" aria-label="Ống nghiệm máu">
+<rect x="30" y="10" width="60" height="22" rx="4" fill="#7b5aa6"/>
+<path d="M34,32 H86 V250 A26,26 0 0 1 34,250 Z" fill="var(--card)" stroke="var(--muted)" stroke-width="3"/>
+<rect data-b="plasma" x="36" y="60" width="48" height="96" fill="#f3d35b"/>
+<rect data-b="wbc" x="36" y="156" width="48" height="5" fill="#f4f1ea"/>
+<rect data-b="plt" x="36" y="161" width="48" height="4" fill="#d9c9b8"/>
+<path data-b="rbc" d="M36,165 H84 V250 A24,24 0 0 1 36,250 Z" fill="#b3122f"/>
+</svg>
+<div>
+<div class="comp" id="comp"></div>
+<p class="note"><span class="vi">Tỉ lệ (khoảng 55% huyết tương, 45% hồng cầu, dưới 1% bạch cầu và tiểu cầu) là số liệu phổ biến, không có trong slide.</span><span class="en"> The proportions (about 55% plasma, 45% red cells, under 1% white cells and platelets) are common figures, not from the slides.</span></p>
+</div>
+</div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+<h2><span class="vi">Tình huống bệnh</span><span class="en">Pathology case studies</span></h2>
+<div class="grid3" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
+<div class="card">
+<h3><span class="vi">Ca 1: Thiếu sắt (thiếu máu)</span><span class="en">Case 1: Iron deficiency (anemia)</span></h3>
+<p class="vi">Một bạn gái thấy rất chóng mặt, sắp ngất và lạnh trong giờ thể dục. Xét nghiệm máu cho thấy <b>rất ít hồng cầu và thiếu sắt</b>.</p>
+<p class="en">A girl feels extremely dizzy, faint and cold during gym class. A blood test reveals a very low count of red blood cells and lack of iron.</p>
+<div class="chain"><span class="vi">Thiếu sắt</span><span class="en">No iron</span><i>→</i><span class="vi">Thiếu hemoglobin</span><span class="en">No hemoglobin</span><i>→</i><span class="vi">Máu giữ ít O₂</span><span class="en">Less O₂ carried</span><i>→</i><span class="vi">Tế bào không hô hấp được</span><span class="en">No cell respiration</span><i>→</i><span class="vi">Thiếu năng lượng</span><span class="en">No energy (ATP)</span></div>
+<p class="note"><span class="vi">Thử bấm nút “Thiếu máu” ở mô phỏng phía trên.</span><span class="en"> Try the “Anemia” button in the simulation above.</span></p>
+</div>
+<div class="card">
+<h3><span class="vi">Ca 2: Huyết khối / Xơ vữa động mạch</span><span class="en">Case 2: Thrombosis / Atherosclerosis</span></h3>
+<p class="vi">Mỡ cholesterol tích tụ thành một cục chặn bên trong <b>động mạch vành</b>, mạch nuôi chính cơ tim. Điều gì xảy ra với tế bào cơ tim phía sau chỗ tắc?</p>
+<p class="en">Fatty cholesterol builds up into a plug inside a coronary artery supplying the heart muscle itself. What happens to the heart muscle cells downstream?</p>
+<div class="chain"><span class="vi">Mạch bị tắc</span><span class="en">Artery blocked</span><i>→</i><span class="vi">Mất O₂ và glucose</span><span class="en">No O₂ or glucose</span><i>→</i><span class="vi">Không tạo năng lượng</span><span class="en">No energy</span><i>→</i><span class="vi">Tế bào cơ tim chết = nhồi máu cơ tim</span><span class="en">Muscle cells die = heart attack</span></div>
+</div>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2><span class="vi">Câu hỏi ôn tập</span><span class="en">Review quiz</span></h2>
+<div class="quiz"><div class="q" id="quiz"></div>
+<p class="note"><span class="vi">Bộ slide không có phần “Challenge Questions”, nên các câu hỏi này do Claude soạn dựa trên nội dung slide.</span><span class="en"> The slides have no Challenge Questions section, so these questions were written from the slide content.</span></p></div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+<h2><span class="vi">Từ khóa</span><span class="en">Keywords</span></h2>
+<ul class="kw" id="kw"></ul>
+<footer style="margin-top:24px">Pre-IMSO 4 Science · Lesson 7 · The Circulatory System</footer>
+</div></section>
+
+<script>
+{
+const $=s=>document.querySelector(s), root=document.documentElement;
+const T=(vi,en)=>`<span class="vi">${vi}</span><span class="en">${en}</span>`;
+const TT=(vi,en)=>`<span class="vi">${vi}</span><small class="en">${en}</small>`;
+const P2=(vi,en)=>`<p class="vi">${vi}</p><p class="en">${en}</p>`;
+
+/* ---------- parts ---------- */
+const parts={
+ vc:["Tĩnh mạch chủ","Vena cava","Tĩnh mạch","Vein","Hai tĩnh mạch lớn nhất: tĩnh mạch chủ trên (từ đầu, tay) và tĩnh mạch chủ dưới (từ thân, chân) đưa máu nghèo oxy từ khắp cơ thể về tâm nhĩ phải.","The largest veins: the superior vena cava (from head and arms) and inferior vena cava (from trunk and legs) bring deoxygenated blood from the body back to the right atrium."],
+ ra:["Tâm nhĩ phải","Right atrium","Ngăn tim","Heart chamber","Ngăn trên bên phải. Nhận máu nghèo oxy từ tĩnh mạch chủ rồi đẩy xuống tâm thất phải qua van 3 lá.","Upper right chamber. Receives deoxygenated blood from the vena cava and pushes it down to the right ventricle through the tricuspid valve."],
+ tri:["Van 3 lá","Tricuspid valve","Van tim","Valve","Nằm giữa tâm nhĩ phải và tâm thất phải. Mở khi tâm nhĩ co, đóng lại khi tâm thất co để máu không chảy ngược lên tâm nhĩ.","Between the right atrium and right ventricle. Opens when the atria contract, shuts when the ventricles contract so blood cannot flow back."],
+ rv:["Tâm thất phải","Right ventricle","Ngăn tim","Heart chamber","Ngăn dưới bên phải. Bơm máu nghèo oxy vào động mạch phổi để lên phổi. Thành mỏng hơn tâm thất trái vì phổi ở gần.","Lower right chamber. Pumps deoxygenated blood into the pulmonary artery to the lungs. Its wall is thinner than the left ventricle's because the lungs are close by."],
+ pvv:["Van động mạch phổi","Pulmonary valve","Van tim","Valve","Ở lối ra của tâm thất phải. Mở khi tâm thất co để máu vào động mạch phổi, rồi đóng lại để máu không chảy ngược về tim.","At the exit of the right ventricle. Opens when the ventricle contracts so blood enters the pulmonary artery, then shuts to stop backflow."],
+ pa:["Động mạch phổi","Pulmonary artery","Mạch đặc biệt","Special vessel","Đưa máu từ tâm thất phải lên phổi. Đây là ngoại lệ: động mạch thường chở máu giàu oxy, nhưng động mạch phổi chở <b>máu nghèo oxy</b>.","Carries blood from the right ventricle to the lungs. The exception: arteries normally carry oxygenated blood, but the pulmonary artery carries <b>deoxygenated blood</b>."],
+ lungs:["Phổi","Lungs","Nơi trao đổi khí","Gas exchange","Trong mao mạch phổi, máu <b>nhả CO₂ và nhận O₂</b>, chuyển sang màu đỏ tươi.","In the lung capillaries, blood <b>drops off CO₂ and picks up O₂</b>. It turns bright red."],
+ pv:["Tĩnh mạch phổi","Pulmonary vein","Mạch đặc biệt","Special vessel","Đưa máu từ phổi về tâm nhĩ trái. Ngoại lệ: tĩnh mạch thường chở máu nghèo oxy, nhưng tĩnh mạch phổi chở <b>máu giàu oxy</b>.","Brings blood from the lungs to the left atrium. The exception: veins normally carry deoxygenated blood, but the pulmonary vein carries <b>oxygenated blood</b>."],
+ la:["Tâm nhĩ trái","Left atrium","Ngăn tim","Heart chamber","Ngăn trên bên trái. Nhận máu giàu oxy từ tĩnh mạch phổi rồi đẩy xuống tâm thất trái qua van 2 lá.","Upper left chamber. Receives oxygenated blood from the pulmonary vein and pushes it down to the left ventricle through the mitral valve."],
+ mit:["Van 2 lá","Mitral valve","Van tim","Valve","Nằm giữa tâm nhĩ trái và tâm thất trái. Đóng khi tâm thất co để máu không trào ngược lên tâm nhĩ.","Between the left atrium and left ventricle. Shuts when the ventricle contracts so blood cannot flow back to the atrium."],
+ lv:["Tâm thất trái","Left ventricle","Ngăn tim","Heart chamber","Ngăn có <b>thành dày nhất</b>. Phải co thật mạnh để bơm máu giàu oxy qua động mạch chủ đi khắp cơ thể.","The chamber with the <b>thickest wall</b>. It must squeeze hard to pump oxygenated blood through the aorta to the whole body."],
+ aov:["Van động mạch chủ","Aortic valve","Van tim","Valve","Ở lối ra của tâm thất trái. Mở khi tâm thất co, đóng lại để máu trong động mạch chủ không chảy ngược về tim.","At the exit of the left ventricle. Opens when the ventricle contracts and shuts so blood in the aorta cannot flow back."],
+ aorta:["Động mạch chủ","Aorta","Động mạch","Artery","Động mạch lớn nhất, đưa máu giàu oxy từ tâm thất trái đến mọi mô của cơ thể. Áp suất cao nên thành dày, đàn hồi.","The largest artery, carrying oxygenated blood from the left ventricle to all body tissues. High pressure, so its wall is thick and elastic."],
+ body:["Các cơ quan trong cơ thể","Body organs","Mao mạch","Capillaries","Trong mao mạch, máu <b>trả O₂ và glucose</b> cho tế bào, <b>nhận chất thải CO₂</b>, rồi thành máu đỏ sẫm/nghèo oxy quay về tâm nhĩ phải.","In the capillaries, blood <b>unloads O₂ and glucose</b> to the cells, <b>picks up CO₂ waste</b>, becomes dark/deoxygenated and returns to the right atrium."],
+ septum:["Vách ngăn","Septum","Cấu tạo tim","Heart wall","Bức tường cơ chia tim thành nửa phải (máu nghèo oxy) và nửa trái (máu giàu oxy), để hai loại máu không trộn vào nhau.","The muscle wall dividing the heart into a right half (deoxygenated blood) and a left half (oxygenated blood) so the two never mix."]
+};
+const order=["vc","ra","tri","rv","pvv","pa","lungs","pv","la","mit","lv","aov","aorta","body","septum"];
+const svg=$("#hs");
+function hl(ids){svg.querySelectorAll("[data-part]").forEach(g=>g.classList.toggle("hl",ids.includes(g.dataset.part)));svg.classList.toggle("focus",ids.length>0)}
+function show(id,tag){const p=parts[id];$("#itag").innerHTML=tag||T(p[2],p[3]);$("#ititle").innerHTML=`<span class="vi">${p[0]}</span><small class="en">${p[1]}</small>`;$("#ibody").innerHTML=P2(p[4],p[5])}
+$("#chips").innerHTML=order.map(id=>`<button data-c="${id}">${T(parts[id][0],parts[id][1])}</button>`).join("");
+let tour=-1;
+function pick(id){tour=-1;setDrop(null);loop=null;syncLoopBtns();hl([id]);show(id)}
+$("#chips").addEventListener("click",e=>{const b=e.target.closest("button");if(b)pick(b.dataset.c)});
+svg.addEventListener("click",e=>{const g=e.target.closest("[data-part]");if(g)pick(g.dataset.part);else{hl([]);}});
+
+/* ---------- path for cells ---------- */
+const PTS=[[290,556],[150,556],[150,255],[280,255],[327,255],[327,306],[330,370],[372,385],[390,340],[390,300],[390,140],[300,140],[300,104],
+[320,40],[360,100],[400,40],[440,100],[480,40],[510,64],
+[580,64],[580,255],[520,255],[472,255],[472,306],[460,380],[505,410],[524,410],[660,410],[660,556],[510,556],
+[480,596],[440,520],[400,596],[360,520],[320,596],[290,556]];
+const cum=[0];for(let i=1;i<PTS.length;i++)cum.push(cum[i-1]+Math.hypot(PTS[i][0]-PTS[i-1][0],PTS[i][1]-PTS[i-1][1]));
+const L=cum[cum.length-1],sL0=cum[12],sL1=cum[18],sB0=cum[29];
+function at(s){s=((s%L)+L)%L;let i=1;while(cum[i]<s)i++;const f=(s-cum[i-1])/(cum[i]-cum[i-1]||1),a=PTS[i-1],b=PTS[i];return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]}
+function oxy(s){s=((s%L)+L)%L;if(s<sL0)return 0;if(s<sL1)return(s-sL0)/(sL1-sL0);if(s<sB0)return 1;return 1-(s-sB0)/(L-sB0)}
+const cs=getComputedStyle(root);
+function mix(o){const r=[47,95,196],b=[209,33,58];const c=r.map((v,i)=>Math.round(v+(b[i]-v)*o));return`rgb(${c})`}
+const N=84,cells=[];const g=$("#cells");
+for(let i=0;i<N;i++){const c=document.createElementNS("http://www.w3.org/2000/svg","circle");c.setAttribute("r",4.6);c.setAttribute("stroke","#fff");c.setAttribute("stroke-width","1.2");g.appendChild(c);cells.push({el:c,s:i*L/N+Math.random()*12})}
+
+/* ---------- heartbeat ---------- */
+const bump=(t,a,b)=>t>a&&t<b?Math.sin(Math.PI*(t-a)/(b-a)):0;
+let mean=0;for(let k=0;k<1000;k++){const t=k/1000;mean+=.35+1.3*bump(t,.2,.55)+.3*bump(t,0,.15)}mean/=1000;
+const valve=(el,d)=>$(el).setAttribute("d",d);
+const scl=(id,k,cx,cy)=>$(id).setAttribute("transform",`translate(${cx} ${cy}) scale(${k}) translate(${-cx} ${-cy})`);
+let bpm=60,phase=0,playing=!matchMedia("(prefers-reduced-motion: reduce)").matches,anemia=false,last=0,lastPhase="";
+const phases={a:T("Tâm nhĩ co, van 3 lá và 2 lá mở","Atria contract, tricuspid and mitral valves open"),v:T("Tâm thất co, van động mạch mở","Ventricles contract, arterial valves open"),r:T("Tim nghỉ, máu đổ đầy tâm nhĩ","Heart relaxes, atria fill with blood")};
+function draw(dt){
+ const beat=60/bpm;phase=(phase+dt/beat)%1;const t=phase;
+ const A=bump(t,0,.15),V=bump(t,.2,.55);
+ scl("#ra",1-.07*A,327,255);scl("#la",1-.07*A,472,255);scl("#rv",1-.07*V,336,390);scl("#lv",1-.07*V,464,390);
+ const avOpen=V===0?1:0,slOpen=V>0?1:0;
+ valve("#v-tri",avOpen?"M304,306 L316,334 M350,306 L338,334":"M304,306 L326,309 M350,306 L328,309");
+ valve("#v-mit",avOpen?"M449,306 L461,334 M495,306 L483,334":"M449,306 L471,309 M495,306 L473,309");
+ valve("#v-pul",slOpen?"M381,300 L384,278 M399,300 L396,278":"M381,300 L390,306 M399,300 L390,306");
+ valve("#v-aor",slOpen?"M524,401 L546,404 M524,419 L546,416":"M524,401 L518,410 M524,419 L518,410");
+ const ph=V>0?"v":A>0?"a":"r";if(ph!==lastPhase){$("#ptext").innerHTML=phases[ph];lastPhase=ph}
+ $("#pdot").style.transform=`scale(${1+.6*Math.max(A*.5,V)})`;
+ const v=(L/(8*beat))*(.35+1.3*V+.3*A)/mean;
+ cells.forEach((c,i)=>{c.s=(c.s+v*dt)%L;const p=at(c.s);c.el.setAttribute("cx",p[0].toFixed(1));c.el.setAttribute("cy",p[1].toFixed(1));
+  const o=oxy(c.s);c.el.setAttribute("fill",anemia?mix(o*.35):mix(o));c.el.style.display=anemia&&i%5<3?"none":""});
+}
+function frame(ts){const dt=Math.min(.05,(ts-(last||ts))/1000);last=ts;if(playing)draw(dt);requestAnimationFrame(frame)}
+draw(0);requestAnimationFrame(frame);
+const playBtn=$("#play");
+function syncPlay(){playBtn.innerHTML=playing?"⏸ "+T("Dừng","Pause"):"▶ "+T("Chạy","Play")}
+syncPlay();playBtn.onclick=()=>{playing=!playing;syncPlay()};
+$("#bpm").oninput=e=>{bpm=+e.target.value;$("#bpmv").textContent=bpm};
+$("#anem").onclick=e=>{anemia=!anemia;e.currentTarget.classList.toggle("on",anemia);
+ if(anemia){tour=-1;setDrop(null);hl([]);$("#itag").innerHTML=T("Tình huống","Case study");$("#ititle").innerHTML=TT("Thiếu máu do thiếu sắt","Iron-deficiency anemia");$("#ibody").innerHTML=P2("Có ít hồng cầu hơn, mỗi hồng cầu lại thiếu hemoglobin nên máu không chuyển được sang đỏ tươi ở phổi. Tế bào nhận ít O₂ nên thiếu năng lượng: người bệnh chóng mặt, mệt, lạnh.","Fewer red cells, each short of hemoglobin, so blood cannot turn bright red in the lungs. Cells get little O₂ and lack energy: the person feels dizzy, tired and cold.")}};
+
+/* loops */
+let loop=null;const loops={p:["rv","pvv","pa","lungs","pv","la"],s:["lv","aov","aorta","body","vc","ra"]};
+function syncLoopBtns(){$("#lp").classList.toggle("on",loop==="p");$("#ls").classList.toggle("on",loop==="s")}
+function setLoop(k){loop=loop===k?null:k;tour=-1;setDrop(null);syncLoopBtns();hl(loop?loops[loop]:[]);
+ if(loop==="p"){$("#itag").innerHTML=T("Vòng 1","Loop 1");$("#ititle").innerHTML=TT("Vòng tuần hoàn phổi (lên phổi)","The pulmonary loop (to the lungs)");$("#ibody").innerHTML=P2("Máu nghèo oxy từ tâm nhĩ phải xuống tâm thất phải, được bơm qua <b>động mạch phổi</b> lên phổi. Ở phổi máu nhả CO₂, nhận O₂ và thành đỏ tươi, rồi theo <b>tĩnh mạch phổi</b> về tâm nhĩ trái.","Deoxygenated blood flows from the right atrium to the right ventricle and is pumped through the <b>pulmonary artery</b> to the lungs. There it drops off CO₂, picks up O₂ and turns bright red, then returns via the <b>pulmonary vein</b> to the left atrium.")}
+ else if(loop==="s"){$("#itag").innerHTML=T("Vòng 2","Loop 2");$("#ititle").innerHTML=TT("Vòng tuần hoàn cơ thể (đi khắp cơ thể)","The systemic loop (to the body)");$("#ibody").innerHTML=P2("Máu giàu oxy từ tâm nhĩ trái xuống tâm thất trái (thành dày nhất), được bơm qua <b>động mạch chủ</b> đến mọi mô. Máu trả O₂ và glucose, nhận CO₂, thành máu nghèo oxy rồi theo <b>tĩnh mạch chủ</b> về tâm nhĩ phải.","Oxygenated blood goes from the left atrium to the left ventricle (thickest wall) and is pumped through the <b>aorta</b> to all body tissues. It unloads O₂ and glucose, picks up CO₂, becomes deoxygenated and returns through the <b>vena cava</b> to the right atrium.")}
+ else intro()}
+$("#lp").onclick=()=>setLoop("p");$("#ls").onclick=()=>setLoop("s");
+
+/* tour */
+const steps=[
+ [["vc"],[150,420],"Máu nghèo oxy từ khắp cơ thể theo <b>tĩnh mạch chủ</b> về tim.","Deoxygenated blood from the body travels through the <b>vena cava</b> back to the heart."],
+ [["ra"],[327,255],"Máu vào <b>tâm nhĩ phải</b>.","Blood enters the <b>right atrium</b>."],
+ [["tri"],[327,306],"Tâm nhĩ co, <b>van 3 lá</b> mở, máu chảy xuống.","The atrium contracts, the <b>tricuspid valve</b> opens and blood flows down."],
+ [["rv"],[336,380],"<b>Tâm thất phải</b> đầy máu rồi co lại; van 3 lá đóng để máu không chảy ngược.","The <b>right ventricle</b> fills, then squeezes; the tricuspid valve shuts to stop backflow."],
+ [["pvv","pa"],[390,220],"Máu qua <b>van động mạch phổi</b> vào <b>động mạch phổi</b> (chở máu nghèo oxy!).","Blood passes the <b>pulmonary valve</b> into the <b>pulmonary artery</b> (which carries deoxygenated blood!)."],
+ [["lungs"],[400,64],"Ở <b>phổi</b>: máu nhả CO₂, nhận O₂ và chuyển sang <b>đỏ tươi</b>.","In the <b>lungs</b>: blood drops off CO₂, picks up O₂ and turns <b>bright red</b>."],
+ [["pv","la"],[580,180],"Máu giàu oxy theo <b>tĩnh mạch phổi</b> về <b>tâm nhĩ trái</b>.","Oxygenated blood returns through the <b>pulmonary vein</b> to the <b>left atrium</b>."],
+ [["mit","lv"],[468,370],"Qua <b>van 2 lá</b>, máu xuống <b>tâm thất trái</b>, ngăn có thành dày nhất.","Through the <b>mitral valve</b> blood enters the <b>left ventricle</b>, the chamber with the thickest wall."],
+ [["aov","aorta"],[620,410],"Tâm thất trái co mạnh, đẩy máu qua <b>van động mạch chủ</b> vào <b>động mạch chủ</b>.","The left ventricle squeezes hard, pushing blood through the <b>aortic valve</b> into the <b>aorta</b>."],
+ [["body"],[400,556],"Ở các <b>cơ quan</b>: máu trả O₂ và glucose, nhận CO₂, thành <b>đỏ sẫm</b> rồi quay lại bước 1.","In the <b>organs</b>: blood unloads O₂ and glucose, picks up CO₂, turns <b>dark</b> and goes back to step 1."]];
+const drop=$("#drop");
+function setDrop(p){if(!p){drop.setAttribute("opacity",0);return}drop.setAttribute("cx",p[0]);drop.setAttribute("cy",p[1]);drop.setAttribute("opacity",1)}
+function goStep(i){tour=(i+steps.length)%steps.length;loop=null;syncLoopBtns();const s=steps[tour];hl(s[0]);setDrop(s[1]);
+ $("#itag").innerHTML=T(`Bước ${tour+1} / ${steps.length}`,`Step ${tour+1} of ${steps.length}`);
+ const p=parts[s[0][s[0].length-1]];$("#ititle").innerHTML=`<span class="vi">${p[0]}</span><small class="en">${p[1]}</small>`;$("#ibody").innerHTML=P2(s[2],s[3])}
+$("#tgo").onclick=()=>goStep(tour<0?0:tour+1);$("#tnext").onclick=()=>goStep(tour+1);$("#tprev").onclick=()=>goStep(tour<0?steps.length-1:tour-1);
+function intro(){hl([]);setDrop(null);$("#itag").innerHTML=T("Bắt đầu","Start");$("#ititle").innerHTML=TT("Trái tim 4 ngăn","The 4-chambered heart");
+ $("#ibody").innerHTML=P2("Tim có 2 <b>tâm nhĩ</b> (ngăn trên) và 2 <b>tâm thất</b> (ngăn dưới), cùng 4 <b>van tim</b> giữ máu chỉ chạy một chiều. Bấm một bộ phận, hoặc chọn <b>Theo một giọt máu</b> để đi hết hai vòng tuần hoàn.","The heart has 2 <b>atria</b> (upper chambers) and 2 <b>ventricles</b> (lower chambers), with 4 <b>valves</b> keeping blood flowing one way. Click a part, or choose <b>Follow a blood drop</b> to travel both loops.")}
+intro();
+document.addEventListener("keydown",e=>{if(tour<0||e.target.closest("input"))return;if(e.key==="ArrowRight")goStep(tour+1);if(e.key==="ArrowLeft")goStep(tour-1)});
+
+/* ---------- language ---------- */
+const seg=document.querySelectorAll(".seg button");
+function setLang(l){root.dataset.lang=l;root.lang=l==="en"?"en":"vi";seg.forEach(b=>b.setAttribute("aria-pressed",b.dataset.l===l));try{localStorage.setItem("circ-lang",l)}catch(e){}}
+seg.forEach(b=>b.onclick=()=>setLang(b.dataset.l));
+try{const l=localStorage.getItem("circ-lang");if(l)setLang(l)}catch(e){}
+
+/* ---------- blood ---------- */
+const comps=[["plasma","Huyết tương","Plasma","Phần lỏng, chủ yếu là nước, chở protein, chất dinh dưỡng, hormone và chất thải. (~55%)","The liquid: mostly water, carrying proteins, nutrients, hormones and waste. (~55%)"],
+ ["rbc","Hồng cầu","Red blood cells","Chở oxy. Được tạo bởi hemoglobin (cần sắt). (~45%)","Deliver oxygen. Made of hemoglobin (needs iron). (~45%)"],
+ ["wbc","Bạch cầu","White blood cells","Chống nhiễm trùng: tiêu diệt vi khuẩn, virus và vật lạ xâm nhập.","Fight infections: they fight off bacteria, viruses and other invaders."],
+ ["plt","Tiểu cầu","Platelets","Mảnh tế bào nhỏ hình đĩa, tụ lại ở vết cắt để tạo cục máu đông bịt vết thương.","Tiny disc-shaped cell fragments that gather at a cut to form a clot and plug the wound."]];
+$("#comp").innerHTML=comps.map(c=>`<button data-k="${c[0]}"><b>${T(c[1],c[2])}</b>${T(c[3],c[4])}</button>`).join("");
+function selComp(k){document.querySelectorAll("#comp button").forEach(b=>b.classList.toggle("on",b.dataset.k===k));document.querySelectorAll("#tube [data-b]").forEach(r=>r.style.opacity=r.dataset.b===k?1:.25)}
+$("#comp").addEventListener("click",e=>{const b=e.target.closest("button");if(b)selComp(b.dataset.k)});
+$("#tube").addEventListener("click",e=>{const r=e.target.closest("[data-b]");if(r)selComp(r.dataset.b)});
+
+/* ---------- quiz ---------- */
+const Q=[
+ ["Ngăn tim nào có thành dày nhất?","Which heart chamber has the thickest wall?",[["Tâm nhĩ phải","Right atrium"],["Tâm thất trái","Left ventricle"],["Tâm thất phải","Right ventricle"],["Tâm nhĩ trái","Left atrium"]],1,"Tâm thất trái phải bơm máu đi khắp cơ thể nên cần thành dày, khỏe nhất.","The left ventricle pumps blood to the whole body, so it needs the thickest, strongest wall."],
+ ["Mạch nào đưa máu nghèo oxy từ tim lên phổi?","Which vessel carries deoxygenated blood from the heart to the lungs?",[["Động mạch chủ","Aorta"],["Tĩnh mạch phổi","Pulmonary vein"],["Động mạch phổi","Pulmonary artery"],["Tĩnh mạch chủ","Vena cava"]],2,"Động mạch phổi là động mạch duy nhất chở máu nghèo oxy.","The pulmonary artery is the artery that carries deoxygenated blood."],
+ ["Máu giàu oxy từ phổi trở về ngăn nào của tim?","Oxygenated blood from the lungs returns to which chamber?",[["Tâm nhĩ trái","Left atrium"],["Tâm nhĩ phải","Right atrium"],["Tâm thất trái","Left ventricle"],["Tâm thất phải","Right ventricle"]],0,"Tĩnh mạch phổi đổ máu giàu oxy vào tâm nhĩ trái.","The pulmonary vein empties oxygenated blood into the left atrium."],
+ ["Van nằm giữa tâm nhĩ phải và tâm thất phải là van nào?","Which valve lies between the right atrium and right ventricle?",[["Van 2 lá","Mitral valve"],["Van động mạch chủ","Aortic valve"],["Van động mạch phổi","Pulmonary valve"],["Van 3 lá","Tricuspid valve"]],3,"Bên phải là van 3 lá, bên trái là van 2 lá.","Tricuspid on the right, mitral on the left."],
+ ["Vì sao tĩnh mạch cần có van?","Why do veins need valves?",[["Vì máu trong tĩnh mạch có áp suất rất cao","Because vein blood is at very high pressure"],["Để chống trọng lực và ngăn máu chảy ngược","To fight gravity and prevent backflow"],["Để lọc vi khuẩn","To filter bacteria"],["Để tạo hồng cầu","To make red blood cells"]],1,"Máu trong tĩnh mạch có áp suất thấp, nên van giúp máu không bị chảy ngược.","Vein blood is at low pressure, so valves stop it flowing backwards."],
+ ["Vì sao thành mao mạch chỉ dày một lớp tế bào?","Why is a capillary wall only one cell thick?",[["Để O₂ và glucose khuếch tán nhanh vào mô","So O₂ and glucose diffuse quickly into tissues"],["Để chịu được áp suất cao","To withstand high pressure"],["Để máu chảy ngược được","So blood can flow backwards"],["Để giữ máu lại trong mạch","To keep blood inside"]],0,"Thành càng mỏng, khí và chất dinh dưỡng đi qua càng nhanh.","The thinner the wall, the faster gases and nutrients pass through."],
+ ["Thứ tự nào đúng cho vòng tuần hoàn phổi?","Which is the correct order for the pulmonary loop?",[["Tâm thất trái → động mạch chủ → phổi","Left ventricle → aorta → lungs"],["Tâm thất phải → động mạch phổi → phổi → tĩnh mạch phổi → tâm nhĩ trái","Right ventricle → pulmonary artery → lungs → pulmonary vein → left atrium"],["Tâm nhĩ trái → tĩnh mạch phổi → phổi → tâm thất phải","Left atrium → pulmonary vein → lungs → right ventricle"],["Tâm nhĩ phải → động mạch chủ → phổi","Right atrium → aorta → lungs"]],1,"Vòng phổi: tim phải → phổi → tim trái.","Pulmonary loop: right heart → lungs → left heart."],
+ ["Thành phần nào của máu chở oxy?","Which blood component carries oxygen?",[["Huyết tương","Plasma"],["Bạch cầu","White blood cells"],["Hồng cầu","Red blood cells"],["Tiểu cầu","Platelets"]],2,"Hồng cầu chứa hemoglobin, chất giữ oxy.","Red blood cells contain hemoglobin, which holds oxygen."],
+ ["Khi em bị đứt tay, thành phần nào giúp máu đông lại?","When you cut your finger, which component helps the blood clot?",[["Tiểu cầu","Platelets"],["Hồng cầu","Red blood cells"],["Huyết tương","Plasma"],["Bạch cầu","White blood cells"]],0,"Tiểu cầu tụ lại ở vết cắt tạo cục máu đông.","Platelets gather at the cut and form a clot."],
+ ["Bạn gái ở Ca 1 thiếu sắt. Vì sao bạn ấy chóng mặt, mệt?","The girl in Case 1 lacks iron. Why does she feel dizzy and tired?",[["Vì có quá nhiều bạch cầu","She has too many white cells"],["Vì thiếu hemoglobin nên máu chở ít O₂, tế bào thiếu năng lượng","Too little hemoglobin, so blood carries little O₂ and cells lack energy"],["Vì tim có 5 ngăn","Her heart has five chambers"],["Vì máu đông quá nhanh","Her blood clots too fast"]],1,"Thiếu sắt → thiếu hemoglobin → ít O₂ → tế bào không hô hấp được → thiếu năng lượng.","No iron → no hemoglobin → less O₂ → no cell respiration → no energy."],
+ ["Nếu động mạch vành bị tắc, tế bào cơ tim phía sau chỗ tắc sẽ…","If a coronary artery is blocked, heart muscle cells beyond the blockage will…",[["Nhận thêm oxy","Get extra oxygen"],["Không bị ảnh hưởng","Be unaffected"],["Thiếu O₂ và glucose rồi chết, gây nhồi máu cơ tim","Lose O₂ and glucose and die, causing a heart attack"],["Chuyển thành hồng cầu","Turn into red blood cells"]],2,"Không có O₂ và glucose thì tế bào không tạo được năng lượng.","Without O₂ and glucose the cells cannot make energy."],
+ ["Ở mao mạch các cơ quan, máu thay đổi thế nào?","What happens to blood in the body's capillaries?",[["Nhận O₂, nhả CO₂","Picks up O₂, drops CO₂"],["Trả O₂ và glucose, nhận CO₂, thành máu nghèo oxy","Unloads O₂ and glucose, picks up CO₂, becomes deoxygenated"],["Không thay đổi gì","Nothing changes"],["Chuyển thành huyết tương","Turns into plasma"]],1,"Nhận O₂ là việc xảy ra ở phổi, không phải ở cơ quan.","Picking up O₂ happens in the lungs, not in the organs."]];
+let qi=0,score=0,answered=false;
+function renderQ(){const box=$("#quiz");
+ if(qi>=Q.length){box.innerHTML=`<h3>${T(`Em đúng ${score}/${Q.length} câu!`,`You got ${score} of ${Q.length}!`)}</h3>${P2(score>=10?"Tuyệt vời! Em đã nắm chắc hệ tuần hoàn.":"Hãy xem lại mô phỏng “Theo một giọt máu” rồi thử lại nhé.",score>=10?"Excellent! You know the circulatory system well.":"Review “Follow a blood drop”, then try again.")}<button id="qr">${T("Làm lại","Try again")}</button>`;$("#qr").onclick=()=>{qi=0;score=0;renderQ()};return}
+ const q=Q[qi];answered=false;
+ box.innerHTML=`<div class="bar"><div style="width:${qi/Q.length*100}%"></div></div><div class="tag note">${T(`Câu ${qi+1} / ${Q.length}`,`Question ${qi+1} of ${Q.length}`)}</div><h3 class="vi">${q[0]}</h3><p class="en" style="font-weight:600">${q[1]}</p><div class="opts">${q[2].map((o,i)=>`<button data-i="${i}">${String.fromCharCode(65+i)}. ${T(o[0],o[1])}</button>`).join("")}</div><div id="qf"></div>`;
+ box.querySelector(".opts").onclick=e=>{const b=e.target.closest("button");if(!b||answered)return;answered=true;const i=+b.dataset.i;
+  box.querySelectorAll(".opts button").forEach((x,j)=>{if(j===q[3])x.classList.add("ok");else if(j===i)x.classList.add("no")});
+  if(i===q[3])score++;
+  $("#qf").innerHTML=`<p><b>${i===q[3]?T("Đúng rồi!","Correct!"):T("Chưa đúng.","Not quite.")}</b></p>${P2(q[4],q[5])}<button id="qn" class="on">${T("Câu tiếp","Next")} ▶</button>`;$("#qn").onclick=()=>{qi++;renderQ()}}}
+renderQ();
+
+/* ---------- keywords ---------- */
+const KW=[["Circulatory System","Hệ tuần hoàn"],["Heart","Trái tim"],["Atrium (plural: Atria)","Tâm nhĩ"],["Ventricle","Tâm thất"],["Blood Vessel","Mạch máu"],["Artery","Động mạch"],["Vein","Tĩnh mạch"],["Capillary","Mao mạch"],["Valve","Van tim"],["Oxygenated Blood","Máu giàu oxy"],["Deoxygenated Blood","Máu nghèo oxy"],["Pulmonary Artery","Động mạch phổi"],["Pulmonary Vein","Tĩnh mạch phổi"],["Aorta","Động mạch chủ"],["Vena Cava","Tĩnh mạch chủ"],["Red Blood Cells (RBCs)","Tế bào hồng cầu"],["White Blood Cells (WBCs)","Tế bào bạch cầu"],["Platelets","Tiểu cầu"],["Plasma","Huyết tương"],["Atherosclerosis","Xơ vữa động mạch"]];
+$("#kw").innerHTML=KW.map(k=>`<li><b>${k[0]}</b><span>${k[1]}</span></li>`).join("");
+}
+</script>
+</body>
+</html>
